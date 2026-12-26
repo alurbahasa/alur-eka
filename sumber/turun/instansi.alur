@@ -6,11 +6,11 @@ impor opsi ambil nilai_atau
 impor inti_alur.tabel ambil Id, id_kosong, id_kosong_p, indeks
 impor depan_alur.simbol sebagai sm ambil Bernama
 impor depan_alur.tipe ambil Bertipe, tipe_ambil
-impor depan_alur.tipe_generik ambil fungsi_generik_p, ikatan_awal, ikatan_fungsi, ikatan_ganti, ikatan_lepas, ikatan_pasang
+impor depan_alur.tipe_generik ambil Ganti, fungsi_generik_p, ikatan_awal, ikatan_fungsi, ikatan_ganti, ikatan_lepas, ikatan_pasang
 impor depan_alur.milik_sifat ambil tipe_memuat_milik
 impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
-impor tata_letak ambil Tata, agregat_p, tipe_skalar
+impor tata_letak ambil Letak, agregat_p, tipe_skalar
 
 ekspor rekaman Antrean
     kunci: Id # tipe instansi (simbol, argumen)
@@ -31,7 +31,7 @@ selesai
 
 ekspor rekaman Instansi
     dasar: Id # kosong = di luar instansi
-    ganti: peta.Peta<bulat, Id> # parameter tipe ke argumen instansi aktif
+    ganti: Ganti # parameter tipe ke argumen instansi aktif
     kedalaman: bulat # 0 = di luar instansi
     fungsi_ir: peta.Peta<bulat, Id> # kunci -> fungsi IR
     antre: dft.Daftar<Antrean>
@@ -78,7 +78,7 @@ ekspor fungsi instansi_tipe(t: *Bertipe, x: *Instansi, tipe: Id): Id
 selesai
 
 # Agregat atau skalar tanpa isi milik.
-fungsi didukung(t: *Bertipe, letak: *peta.Peta<bulat, Tata>, tipe: Id): boolan
+fungsi didukung(t: *Bertipe, letak: *Letak, tipe: Id): boolan
     jika tipe_memuat_milik(t, tipe) maka
         kembalikan salah
     selesai
@@ -99,8 +99,7 @@ ekspor fungsi instansi_minta(
     bn: *Bernama,
     x: *Instansi,
     b: *bg.PembangunIr,
-    letak: *peta.Peta<bulat,
-    Tata>,
+    letak: *Letak,
     sim: Id,
     simpul: Id,
     mentah: Id,
