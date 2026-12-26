@@ -9,3 +9,4 @@ stabilitas = "uji"
 inti_alur = { jalur = "../../sumber/inti" }
 kodegen_alur = { jalur = "../../sumber/kodegen" }
 format_alur = { jalur = "../../sumber/format" }
+target_alur = { jalur = "../../sumber/target" }

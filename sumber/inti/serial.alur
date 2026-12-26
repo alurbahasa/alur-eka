@@ -27,6 +27,13 @@ ekspor fungsi tulis_u8(p: *Penulis, v: byte)
     dft.tambah(&p.isi, v)
 selesai
 
+# Mengisi byte nol sampai panjang `sampai`.
+ekspor fungsi isi_nol(p: *Penulis, sampai: bulat)
+    selama dft.panjang(p.isi) < sampai lakukan
+        tulis_u8(p, byte(0))
+    selesai
+selesai
+
 # Menambah `n` byte nol; mengembalikan tampilannya.
 fungsi ruang(p: *Penulis, n: bulat): []byte
     var awal = dft.panjang(p.isi)

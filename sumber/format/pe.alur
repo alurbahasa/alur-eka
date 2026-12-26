@@ -1,0 +1,149 @@
+# Header PE32+ dan rakit berkas, tanpa impor (Desain Format).
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
+impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.objek sebagai ob ambil JenisSimbol, ModelObjek
+impor relok sebagai rl
+impor tata sebagai tt ambil BarisSeksi, Tata
+
+# DOS 64, tanda PE 4, COFF 20, header opsional 240; tiap seksi menambah 40.
+fungsi ukuran_kepala(o: *ModelObjek): bulat
+    var n = 0
+    jika dft.panjang<byte>(o.kode.isi) > 0 maka
+        n = n + 1
+    selesai
+    jika dft.panjang<byte>(o.data_baca.isi) > 0 maka
+        n = n + 1
+    selesai
+    jika dft.panjang<byte>(o.data.isi) > 0 maka
+        n = n + 1
+    selesai
+    kembalikan 328 + 40 * n
+selesai
+
+# Indeks simbol fungsi `masuk`; -1 = tidak ada.
+fungsi cari_masuk(o: *ModelObjek, masuk: teks): bulat
+    untuk i dalam 0 .. dft.panjang<ob.Simbol>(o.simbol) lakukan
+        var s = dft.ambil<ob.Simbol>(o.simbol, i)
+        var fungsi_ = bulat(s.jenis_simbol) == bulat(JenisSimbol.Fungsi)
+        jika fungsi_ dan s.nama == masuk maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi u16(p: *Penulis, v: bulat)
+    srl.tulis_u16(p, taktanda16(v))
+selesai
+
+fungsi u32(p: *Penulis, v: bulat)
+    srl.tulis_u32(p, taktanda32(v))
+selesai
+
+fungsi u64(p: *Penulis, v: bulat)
+    srl.tulis_u64(p, taktanda64(v))
+selesai
+
+fungsi tulis_kepala(p: *Penulis, t: *Tata, jumlah_seksi: bulat, rva_masuk: bulat)
+    var kode = dft.ambil<BarisSeksi>(t.seksi, 0)
+    var baca = dft.ambil<BarisSeksi>(t.seksi, 1)
+    var data = dft.ambil<BarisSeksi>(t.seksi, 2)
+    u16(p, 23117) # "MZ"
+    srl.isi_nol(p, 60)
+    u32(p, 64)
+    u32(p, 17744) # "PE\0\0"
+    u16(p, 34404) # AMD64
+    u16(p, jumlah_seksi)
+    srl.isi_nol(p, 84) # cap waktu dan tabel simbol
+    u16(p, 240)
+    u16(p, 35) # tanpa relokasi, dapat dijalankan, alamat besar
+    u16(p, 523) # PE32+
+    u16(p, 0) # versi penaut
+    u32(p, kode.ukuran_berkas)
+    u32(p, baca.ukuran_berkas + data.ukuran_berkas)
+    u32(p, 0)
+    u32(p, rva_masuk)
+    u32(p, kode.rva)
+    u64(p, tt.basis_gambar())
+    u32(p, 4096)
+    u32(p, 512)
+    u32(p, 6) # versi OS 6.0
+    u32(p, 0) # versi gambar
+    u32(p, 6) # versi subsistem 6.0
+    u32(p, 0)
+    u32(p, t.ukuran_gambar)
+    u32(p, t.ukuran_kepala)
+    u32(p, 0) # CheckSum
+    u16(p, 3) # konsol
+    u16(p, 256) # NX_COMPAT
+    u64(p, 1048576) # cadangan tumpukan
+    u64(p, 4096)
+    u64(p, 1048576) # cadangan heap
+    u64(p, 4096)
+    u32(p, 0)
+    u32(p, 16)
+    srl.isi_nol(p, 328) # 16 direktori data
+selesai
+
+fungsi tulis_seksi(p: *Penulis, nama: teks, b: BarisSeksi, sifat: bulat)
+    jika b.ukuran == 0 maka
+        kembalikan
+    selesai
+    var awal = dft.panjang<byte>(p.isi)
+    untuk i dalam 0 .. panjang(nama) lakukan
+        srl.tulis_u8(p, nama[i])
+    selesai
+    srl.isi_nol(p, awal + 8)
+    u32(p, b.ukuran)
+    u32(p, b.rva)
+    u32(p, b.ukuran_berkas)
+    u32(p, b.ofs)
+    srl.isi_nol(p, awal + 36)
+    u32(p, sifat)
+selesai
+
+fungsi tulis_isi(p: *Penulis, b: BarisSeksi, isi: []byte)
+    jika b.ukuran == 0 maka
+        kembalikan
+    selesai
+    srl.tulis_byte(p, isi)
+    srl.isi_nol(p, b.ofs + b.ukuran_berkas)
+selesai
+
+# Berkas PE dari `o` (ditambal di tempat); kosong bila ada galat. Pemanggil melepas hasil.
+ekspor fungsi pe_tulis(o: *ModelObjek, masuk: teks, d: *DaftarDiagnostik): Penulis
+    var p = srl.penulis_baru()
+    var galat_awal = d.jumlah_galat
+    var sim = cari_masuk(o, masuk)
+    jika sim < 0 maka
+        var x = dg.diagnostik_tambah(
+            d,
+            Tingkat.Galat,
+            "F0002",
+            rentang_tanpa(),
+            "simbol masuk tidak ada",
+        )
+        kembalikan p
+    selesai
+    var ukuran = ukuran_kepala(o)
+    var t = tt.tata_bangun(o, ukuran, 0, 0, 0, d)
+    rl.terapkan(o, &t, d)
+    jika d.jumlah_galat == galat_awal maka
+        var rva_masuk = dft.ambil<bulat>(t.alamat, sim)
+        tulis_kepala(&p, &t, (ukuran - 328) / 40, rva_masuk)
+        var kode = dft.ambil<BarisSeksi>(t.seksi, 0)
+        var baca = dft.ambil<BarisSeksi>(t.seksi, 1)
+        var data = dft.ambil<BarisSeksi>(t.seksi, 2)
+        tulis_seksi(&p, ".text", kode, 1610612768)
+        tulis_seksi(&p, ".rdata", baca, 1073741888)
+        tulis_seksi(&p, ".data", data, 3221225536)
+        srl.isi_nol(&p, t.ukuran_kepala)
+        tulis_isi(&p, kode, srl.penulis_hasil(o.kode))
+        tulis_isi(&p, baca, srl.penulis_hasil(o.data_baca))
+        tulis_isi(&p, data, srl.penulis_hasil(o.data))
+    selesai
+    tt.tata_lepas(t)
+    kembalikan p
+selesai
