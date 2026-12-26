@@ -1,0 +1,15 @@
+impor lintas
+
+fungsi sama(a: bulat): bulat
+    kembalikan lintas.sama(a)
+selesai
+
+fungsi pakai(a: bulat): bulat
+    var p = lintas.pasang(a)
+    var q = lintas.sama(p)
+    kembalikan q.x + q.y + sama(a)
+selesai
+
+fungsi serah(a: ^bulat32)
+    lintas.buang(a)
+selesai

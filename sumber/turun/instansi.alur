@@ -35,6 +35,8 @@ ekspor rekaman Instansi
     kedalaman: bulat # 0 = di luar instansi
     fungsi_ir: peta.Peta<bulat, Id> # kunci -> fungsi IR
     antre: dft.Daftar<Antrean>
+    modul: bulat # modul yang sedang diturunkan
+    jumlah: peta.Peta<bulat, bulat> # instansi per modul peminta
 selesai
 
 tetap BATAS_KEDALAMAN = 64
@@ -48,6 +50,9 @@ ekspor fungsi instansi_awal(t: *Bertipe): Instansi
         fungsi_ir: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         antre: dft.baru<Antrean>(),
+        modul: 0,
+        jumlah: peta.baru<bulat,
+        bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
     )
 selesai
 
@@ -55,6 +60,7 @@ ekspor fungsi instansi_lepas(x: Instansi)
     ikatan_lepas(x.ganti)
     peta.lepas<bulat, Id>(x.fungsi_ir)
     dft.lepas<Antrean>(x.antre)
+    peta.lepas<bulat, bulat>(x.jumlah)
 selesai
 
 # Tanda tangan generik simbol `sim`; kosong = bukan fungsi generik.
@@ -149,13 +155,15 @@ ekspor fungsi instansi_minta(
     jika tidak id_kosong_p(lama) maka
         kembalikan Permintaan(tujuan: lama, tanda: y.a, agregat: agregat)
     selesai
-    jika x.kedalaman >= BATAS_KEDALAMAN atau dft.panjang<Antrean>(x.antre) >= BATAS_INSTANSI maka
+    var terpakai = nilai_atau(peta.cari<bulat, bulat>(x.jumlah, x.modul), 0)
+    jika x.kedalaman >= BATAS_KEDALAMAN atau terpakai >= BATAS_INSTANSI maka
         kembalikan permintaan_kosong()
     selesai
     var s = sm.bernama_simbol(bn, sim)
     var tujuan = bg.bangun_deklarasi(b, s.nama, hasil)
     bg.bangun_nomor(b, tujuan, dft.panjang<Antrean>(x.antre) + 1)
     peta.taruh<bulat, Id>(&x.fungsi_ir, indeks(kunci), tujuan)
+    peta.taruh<bulat, bulat>(&x.jumlah, x.modul, terpakai + 1)
     dft.tambah<Antrean>(
         &x.antre,
         Antrean(

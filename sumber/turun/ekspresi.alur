@@ -34,6 +34,7 @@ selesai
 ekspor rekaman Pelepas
     tipe: Id
     simpul: Id
+    modul: bulat # pemilik `simpul`
     id: Id # fungsi IR
 selesai
 
@@ -1483,15 +1484,6 @@ fungsi argumen_(t: *Bertipe, p: *Penurun, s: *Tumpukan, f: Bingkai)
     minta_isi(s, f.simpul, lagi.tujuan, 0, f.tipe)
 selesai
 
-# Tipe parameter `i` pada simpul fungsi `fungsi_`.
-fungsi tipe_param(t: *Bertipe, p: *Penurun, inti: PohonInti, fungsi_: ph.Simpul, i: bulat): Id
-    var sim = terikat(&p.kerja, inti, ph.pohon_anak(inti.pohon, fungsi_, i))
-    jika id_kosong_p(sim) maka
-        kembalikan id_kosong()
-    selesai
-    kembalikan tipe_sim(t, p, sim)
-selesai
-
 # Sasaran panggilan `sim`; `nama` = simpul yang dipanggil.
 ekspor fungsi permintaan_panggilan(
     t: *Bertipe,
@@ -1549,24 +1541,17 @@ fungsi panggilan(
         var lagi = f
         lagi.tahap = 1
         dft.tambah<Bingkai>(&s.bingkai, lagi)
-        var simpul_f = id_kosong()
-        var tanda_mulai = 0
-        jika generik maka
-            var tanda = tipe_ambil(t, minta_.tanda)
-            tanda_mulai = tanda.param_mulai
-        lainnya
-            simpul_f = nilai_atau(peta.cari<bulat, Id>(p.fungsi_simpul, indeks(sim)), id_kosong())
+        # Tanda tangan dari tipe: simpul fungsi modul lain tidak ada di pohon aktif.
+        var id_tanda = minta_.tanda
+        jika tidak generik maka
+            id_tanda = dft.ambil<Id>(t.simbol, indeks(sim))
         selesai
+        var tanda = tipe_ambil(t, id_tanda)
+        var tanda_mulai = tanda.param_mulai
         var i = jumlah
         selama i > 0 lakukan
             i = i - 1
-            var tipe = id_kosong()
-            jika generik maka
-                tipe = dft.ambil<Id>(t.param, tanda_mulai + i)
-            lainnya
-                var fungsi_ = ph.pohon_simpul(inti.pohon, simpul_f)
-                tipe = tipe_param(t, p, inti, fungsi_, i)
-            selesai
+            var tipe = dft.ambil<Id>(t.param, tanda_mulai + i)
             var arg_i = ph.pohon_anak(inti.pohon, n, i)
             jika agregat_p(t, &p.letak, tipe) maka
                 dft.tambah<Bingkai>(&s.bingkai, bingkai(arg_i, Mode.Argumen, id_kosong(), 0, tipe))

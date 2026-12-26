@@ -28,7 +28,15 @@ ekspor rekaman HasilTurun
     b: bg.PembangunIr
 selesai
 
+# Satu modul program; `inti` dan `titik` (hasil `milik_periksa_modul`) milik pemanggil.
+ekspor rekaman ModulTurun
+    mi: bulat
+    inti: PohonInti
+    titik: dft.Daftar<Lepas>
+selesai
+
 rekaman Fungsinya
+    modul: bulat # posisi di daftar `ModulTurun`
     simpul: Id
     tujuan: Id
     hasil: TipeIr
@@ -48,6 +56,7 @@ fungsi deklarasi_fungsi(
     inti: PohonInti,
     id: Id,
     daftar_: *dft.Daftar<Fungsinya>,
+    modul: bulat,
 )
     var n = ph.pohon_simpul(inti.pohon, id)
     var sim = terikat_dekl(p, inti, id)
@@ -81,7 +90,13 @@ fungsi deklarasi_fungsi(
     jika tidak id_kosong_p(agregat) maka
         peta.taruh<bulat, Id>(&p.fungsi_hasil, indeks(sim), agregat)
     selesai
-    var f = Fungsinya(simpul: id, tujuan: tujuan, hasil: hasil, agregat: agregat)
+    var f = Fungsinya(
+        modul: modul,
+        simpul: id,
+        tujuan: tujuan,
+        hasil: hasil,
+        agregat: agregat,
+    )
     dft.tambah<Fungsinya>(daftar_, f)
 selesai
 
@@ -204,18 +219,68 @@ fungsi tandai_beralamat(p: *Penurun, inti: PohonInti)
     selesai
 selesai
 
-# Menurunkan seluruh fungsi modul `mi`. Hanya dipanggil bila tahap depan tanpa galat.
-# Fitur belum diturunkan = `I0001` di `d`. `titik` = hasil `milik_periksa_modul`, milik pemanggil.
-ekspor fungsi turun_modul(
+# Berpindah konteks ke modul `m`; `titik` disiapkan sebelum badan diturunkan.
+fungsi masuk_modul(t: *Bertipe, bn: *Bernama, p: *Penurun, m: ModulTurun)
+    kerja_lepas(p.kerja)
+    p.kerja = kerja_awal(t.benih, bn, m.mi)
+    p.mi = m.mi
+    p.inst.modul = m.mi
+    p.titik = m.titik
+    peta.lepas<bulat, bulat>(p.titik_mulai)
+    p.titik_mulai = peta.baru<bulat, bulat>(hash.hash_bulat, hash.sama_bulat, t.benih)
+selesai
+
+fungsi posisi_modul(modul_: dft.Daftar<ModulTurun>, mi: bulat): bulat
+    untuk i dalam 0 .. dft.panjang<ModulTurun>(modul_) lakukan
+        var m = dft.ambil<ModulTurun>(modul_, i)
+        jika m.mi == mi maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan 0
+selesai
+
+fungsi deklarasi_modul(
+    t: *Bertipe,
+    bn: *Bernama,
+    p: *Penurun,
+    inti: PohonInti,
+    daftar_: *dft.Daftar<Fungsinya>,
+    modul: bulat,
+)
+    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
+    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
+        var id = ph.pohon_anak(inti.pohon, akar, i)
+        var n = ph.pohon_simpul(inti.pohon, id)
+        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
+            id = n.a
+            n = ph.pohon_simpul(inti.pohon, id)
+        selesai
+        jika bulat(n.macam) == bulat(JenisSimpul.Fungsi) dan id_kosong_p(p.gagal) maka
+            deklarasi_fungsi(t, bn, p, inti, id, daftar_, modul)
+        selesai
+        jika bulat(n.macam) == bulat(JenisSimpul.Luar) maka
+            untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
+                jika id_kosong_p(p.gagal) maka
+                    var anak = ph.pohon_anak(inti.pohon, n, j)
+                    deklarasi_luar(t, bn, p, inti, anak, lihat(n.nilai_teks))
+                selesai
+            selesai
+        selesai
+    selesai
+selesai
+
+# Menurunkan seluruh program; `modul_` tidak kosong, urut dependensi (`GrafModul.urutan`).
+# Hanya dipanggil bila tahap depan tanpa galat. Fitur belum diturunkan = `I0001` di `d`.
+ekspor fungsi turun_program(
     t: *Bertipe,
     bn: *Bernama,
     sumber: sb.DaftarSumber,
-    inti: PohonInti,
-    mi: bulat,
-    titik: dft.Daftar<Lepas>,
+    modul_: dft.Daftar<ModulTurun>,
     d: *dg.DaftarDiagnostik,
     ukuran_penunjuk: taktanda32,
 ): HasilTurun
+    var pertama = dft.ambil<ModulTurun>(modul_, 0)
     var p = Penurun(
         b: bg.bangun_awal(t.benih, ukuran_penunjuk),
         peubah: peta.baru<bulat,
@@ -235,7 +300,7 @@ ekspor fungsi turun_modul(
         pelepas: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
         antre_lepas: dft.baru<Pelepas>(),
-        titik: titik,
+        titik: pertama.titik,
         titik_mulai: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         slot: peta.baru<bulat,
@@ -244,46 +309,58 @@ ekspor fungsi turun_modul(
         sumber: sumber,
         beralamat: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
-        kerja: kerja_awal(t.benih, bn, mi),
-        mi: mi,
+        kerja: kerja_awal(t.benih, bn, pertama.mi),
+        mi: pertama.mi,
         inst: instansi_awal(t),
         gagal: id_kosong(),
     )
     var daftar_ = dft.baru<Fungsinya>()
-    tandai_beralamat(&p, inti)
-    titik_siapkan(t, &p)
-    var akar = ph.pohon_simpul(inti.pohon, inti.pohon.akar)
-    untuk i dalam 0 .. bulat(akar.daftar_jumlah) lakukan
-        var id = ph.pohon_anak(inti.pohon, akar, i)
-        var n = ph.pohon_simpul(inti.pohon, id)
-        jika bulat(n.macam) == bulat(JenisSimpul.Ekspor) maka
-            id = n.a
-            n = ph.pohon_simpul(inti.pohon, id)
+    var jumlah = dft.panjang<ModulTurun>(modul_)
+    # Semua modul dideklarasikan sebelum badan mana pun.
+    untuk j dalam 0 .. jumlah lakukan
+        jika id_kosong_p(p.gagal) maka
+            var m = dft.ambil<ModulTurun>(modul_, j)
+            masuk_modul(t, bn, &p, m)
+            tandai_beralamat(&p, m.inti)
+            deklarasi_modul(t, bn, &p, m.inti, &daftar_, j)
         selesai
-        jika bulat(n.macam) == bulat(JenisSimpul.Fungsi) dan id_kosong_p(p.gagal) maka
-            deklarasi_fungsi(t, bn, &p, inti, id, &daftar_)
-        selesai
-        jika bulat(n.macam) == bulat(JenisSimpul.Luar) maka
-            untuk j dalam 0 .. bulat(n.daftar_jumlah) lakukan
-                jika id_kosong_p(p.gagal) maka
-                    var anak = ph.pohon_anak(inti.pohon, n, j)
-                    deklarasi_luar(t, bn, &p, inti, anak, lihat(n.nilai_teks))
-                selesai
+    selesai
+    var aktif = -1
+    untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
+        jika id_kosong_p(p.gagal) maka
+            var f = dft.ambil<Fungsinya>(daftar_, i)
+            var m = dft.ambil<ModulTurun>(modul_, f.modul)
+            jika f.modul != aktif maka
+                masuk_modul(t, bn, &p, m)
+                titik_siapkan(t, &p)
+                aktif = f.modul
+            selesai
+            jika id_kosong_p(p.gagal) maka
+                badan_fungsi(t, bn, &p, m.inti, f)
             selesai
         selesai
     selesai
-    untuk i dalam 0 .. dft.panjang<Fungsinya>(daftar_) lakukan
-        jika id_kosong_p(p.gagal) maka
-            badan_fungsi(t, bn, &p, inti, dft.ambil<Fungsinya>(daftar_, i))
-        selesai
-    selesai
-    # Antrean instansi dapat bertambah selama diturunkan.
+    # Antrean instansi dapat bertambah selama diturunkan; badan di modul pemilik generik.
     var k = 0
     selama k < dft.panjang<Antrean>(p.inst.antre) dan id_kosong_p(p.gagal) lakukan
         var a = dft.ambil<Antrean>(p.inst.antre, k)
+        var dasar = tipe_ambil(t, a.dasar)
+        var s = sm.bernama_simbol(bn, dasar.simbol)
+        var j = posisi_modul(modul_, indeks(s.modul))
+        var m = dft.ambil<ModulTurun>(modul_, j)
+        masuk_modul(t, bn, &p, m)
+        titik_siapkan(t, &p)
         instansi_masuk(t, &p.inst, a)
-        var f = Fungsinya(simpul: a.simpul, tujuan: a.tujuan, hasil: a.hasil, agregat: a.agregat)
-        badan_fungsi(t, bn, &p, inti, f)
+        var f = Fungsinya(
+            modul: j,
+            simpul: a.simpul,
+            tujuan: a.tujuan,
+            hasil: a.hasil,
+            agregat: a.agregat,
+        )
+        jika id_kosong_p(p.gagal) maka
+            badan_fungsi(t, bn, &p, m.inti, f)
+        selesai
         instansi_keluar(t, &p.inst)
         k = k + 1
     selesai
@@ -294,7 +371,8 @@ ekspor fungsi turun_modul(
     jika sah maka
         bg.bangun_selesai(&p.b)
     lainnya
-        var n = ph.pohon_simpul(inti.pohon, p.gagal)
+        var m = dft.ambil<ModulTurun>(modul_, posisi_modul(modul_, p.mi))
+        var n = ph.pohon_simpul(m.inti.pohon, p.gagal)
         var x = dg.diagnostik_tambah(d, Tingkat.Galat, "I0001", n.rentang, "fitur belum diturunkan")
     selesai
     dft.lepas<Fungsinya>(daftar_)

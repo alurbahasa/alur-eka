@@ -1,0 +1,21 @@
+ekspor rekaman Pasang
+    x: bulat
+    y: bulat
+selesai
+
+ekspor fungsi pasang(a: bulat): Pasang
+    kembalikan Pasang(x: a, y: kedua(a))
+selesai
+
+ekspor fungsi sama<T>(a: T): T
+    var x = a
+    kembalikan x
+selesai
+
+ekspor fungsi buang(a: ^bulat32)
+selesai
+
+# Tidak diekspor: hanya dirujuk dari modul ini.
+fungsi kedua(a: bulat): bulat
+    kembalikan sama(a) + 1
+selesai

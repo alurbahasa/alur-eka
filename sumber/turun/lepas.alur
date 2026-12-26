@@ -79,7 +79,7 @@ fungsi minta_pelepas(p: *Penurun, simpul: Id, tipe: Id): Id
     selesai
     var f = bg.bangun_pelepas(&p.b)
     peta.taruh<bulat, Id>(&p.pelepas, indeks(tipe), f)
-    dft.tambah<Pelepas>(&p.antre_lepas, Pelepas(tipe: tipe, simpul: simpul, id: f))
+    dft.tambah<Pelepas>(&p.antre_lepas, Pelepas(tipe: tipe, simpul: simpul, modul: p.mi, id: f))
     kembalikan f
 selesai
 
@@ -282,6 +282,7 @@ ekspor fungsi pelepas_bangun(t: *Bertipe, bn: *Bernama, p: *Penurun)
     var larik = 0
     selama i < dft.panjang<Pelepas>(p.antre_lepas) dan id_kosong_p(p.gagal) lakukan
         var a = dft.ambil<Pelepas>(p.antre_lepas, i)
+        p.mi = a.modul
         var x = tipe_ambil(t, a.tipe)
         var pemilik = macam_p(t, a.tipe, MacamTipe.LarikPemilik)
         jika pemilik atau macam_p(t, a.tipe, MacamTipe.Larik) maka
