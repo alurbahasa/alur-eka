@@ -46,7 +46,7 @@ ekspor fungsi instansi(t: *Bertipe, sim: Id, arg: dft.Daftar<Id>): Id
     kembalikan id
 selesai
 
-# Dibungkus: `alurc` menolak meneruskan `*Peta` sebagai nilai.
+# Ikatan parameter tipe ke argumen.
 ekspor rekaman Ganti
     isi: peta.Peta<bulat, Id>
 selesai

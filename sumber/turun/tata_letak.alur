@@ -100,7 +100,7 @@ ekspor rekaman Tata
     selaras: bulat
 selesai
 
-# Cache tata letak per tipe; rekaman agar bisa diubah lewat penunjuk (batas `alurc`).
+# Cache tata letak per tipe.
 ekspor rekaman Letak
     isi: peta.Peta<bulat, Tata>
 selesai

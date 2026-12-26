@@ -88,6 +88,10 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 - Kompilator: tahap Tipe bagian 3 awal (kondisi `jika` dan `selama` wajib `boolan`; penugasan `T0002`, `T0009`, `T0017`; `kembalikan` dan semua jalur `T0002`, `T0007`, `T0012`; panggilan fungsi dan nilai fungsi `T0002`, `T0004`; pembuatan rekaman tak generik; `luar` dan bawaan dasar) beserta kasus uji.
 - Pustaka standar: modul `inti`, `memori`, `memori.arena`, `opsi`, `daftar`, `teks`, `teks.pembangun`, `bilangan`, `biner`, `sha256`, `jalur`, `urut`, `hash`, `peta`, `set`, `galat_os`, `konsol`, `os_windows` (bagian konsol, berkas, dan proses), `berkas`, `proses`, `acak`, `bilangan.aman`, `waktu`, `matematika`, `format`, `bilangan.angka`, `panggilan`, `utas`, `os_windows` bagian utas, `os_linux` (Linux x86-64), beserta uji.
 
+### Changed
+
+- Build: kompilator seed `alurc` 0.1.0-rc.6.
+
 ## [0.0.0] - 2026-10-07
 
 - Bismillah.
