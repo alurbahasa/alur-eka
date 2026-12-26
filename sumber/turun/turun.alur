@@ -17,7 +17,7 @@ impor tengah_alur.bangun sebagai bg
 impor tengah_alur.ir ambil TipeIr
 impor teks ambil lihat
 impor instansi ambil Antrean, instansi_awal, instansi_dasar, instansi_keluar, instansi_lepas, instansi_masuk
-impor tata_letak ambil Letak, Tata, TipeSkalar, agregat_p, tipe_skalar
+impor tata_letak ambil Tata, TipeSkalar, agregat_p, tipe_skalar
 impor ekspresi ambil Pelepas, Penurun, Tertunda, tandai_gagal, tipe_sim
 impor pernyataan ambil ikat_nilai, turun_badan
 impor lepas ambil lepas_di, pelepas_bangun, titik_siapkan
@@ -240,7 +240,8 @@ ekspor fungsi turun_modul(
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
         slot: peta.baru<bulat,
         Id>(hash.hash_bulat, hash.sama_bulat, t.benih),
-        letak: Letak(isi: peta.baru<bulat, Tata>(hash.hash_bulat, hash.sama_bulat, t.benih)),
+        letak: peta.baru<bulat,
+        Tata>(hash.hash_bulat, hash.sama_bulat, t.benih),
         sumber: sumber,
         beralamat: peta.baru<bulat,
         bulat>(hash.hash_bulat, hash.sama_bulat, t.benih),
@@ -306,7 +307,7 @@ ekspor fungsi turun_modul(
     peta.lepas<bulat, bulat>(p.beralamat)
     peta.lepas<bulat, Id>(p.fungsi_simpul)
     peta.lepas<bulat, Id>(p.fungsi_hasil)
-    peta.lepas<bulat, Tata>(p.letak.isi)
+    peta.lepas<bulat, Tata>(p.letak)
     dft.lepas<Tertunda>(p.tertunda)
     peta.lepas<bulat, Id>(p.pelepas)
     dft.lepas<Pelepas>(p.antre_lepas)

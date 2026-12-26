@@ -1,6 +1,7 @@
 # Panggilan, pembuatan, dan intrinsik (Desain Tipe). `*_langkah` menerima tipe anak; penelusur =
 # `tipe_periksa`. Bawaan di `tipe_intrinsik`, varian di `tipe_varian`.
 impor daftar sebagai dft
+impor peta
 impor inti_pohon ambil PohonInti
 impor pesan ambil Pesan
 impor pohon sebagai ph ambil JenisSimpul
@@ -9,7 +10,7 @@ impor teks ambil lepas, lihat
 impor teks.pembangun sebagai bgn
 impor tipe ambil Bertipe, MacamTipe, Medan, Tipe, tipe_ambil, tipe_bawaan_ke, tipe_rusak, tipe_satu, tipe_tanpa
 impor tipe_akses ambil cari_medan, instansi_simpulan, literal_bulat_p
-impor tipe_generik ambil Ganti, belum_terikat, fungsi_generik_p, ikatan_awal, ikatan_fungsi, ikatan_ganti, ikatan_konteks, ikatan_kurang, ikatan_lepas, ikatan_pasang, satukan
+impor tipe_generik ambil belum_terikat, fungsi_generik_p, ikatan_awal, ikatan_fungsi, ikatan_ganti, ikatan_konteks, ikatan_kurang, ikatan_lepas, ikatan_pasang, satukan
 impor tipe_varian ambil varian_jenis, varian_langkah
 impor tipe_nama ambil tipe_nama
 impor tipe_deklarasi ambil terikat, tipe_dari_simpul, tipe_simbol
@@ -171,7 +172,8 @@ fungsi ikatan_eksplisit(
     inti: PohonInti,
     id: Id,
     dasar: Id,
-    g: *Ganti,
+    g: *peta.Peta<bulat,
+    Id>,
 ): boolan
     var a = ph.pohon_simpul(inti.pohon, id)
     jika bulat(a.macam) != bulat(JenisSimpul.Instansi) maka
@@ -455,7 +457,8 @@ fungsi ikatan_pembuatan(
     dg: *DaftarDiagnostik,
     inti: PohonInti,
     b: *Bingkai,
-    g: *Ganti,
+    g: *peta.Peta<bulat,
+    Id>,
     batas: bulat,
     keras: boolan,
 ): boolan

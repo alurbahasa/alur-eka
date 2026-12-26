@@ -100,11 +100,6 @@ ekspor rekaman Tata
     selaras: bulat
 selesai
 
-# Cache tata letak per tipe.
-ekspor rekaman Letak
-    isi: peta.Peta<bulat, Tata>
-selesai
-
 fungsi tak_sah(): Tata
     kembalikan Tata(sah: salah, ukuran: 0, selaras: 1)
 selesai
@@ -113,12 +108,12 @@ fungsi bulatkan(n: bulat, selaras: bulat): bulat
     kembalikan (n + selaras - 1) / selaras * selaras
 selesai
 
-fungsi tersimpan(c: *Letak, id: Id): boolan
-    kembalikan peta.memuat<bulat, Tata>(c.isi, indeks(id))
+fungsi tersimpan(c: *peta.Peta<bulat, Tata>, id: Id): boolan
+    kembalikan peta.memuat<bulat, Tata>(c.*, indeks(id))
 selesai
 
-fungsi simpan_tata(c: *Letak, id: Id, w: Tata)
-    peta.taruh<bulat, Tata>(&c.isi, indeks(id), w)
+fungsi simpan_tata(c: *peta.Peta<bulat, Tata>, id: Id, w: Tata)
+    peta.taruh<bulat, Tata>(c, indeks(id), w)
 selesai
 
 # Himpunan galat bermuatan bentuk `jenis`.
@@ -128,7 +123,7 @@ fungsi galat_jenis(t: *Bertipe, himpunan: Id): boolan
 selesai
 
 # Anak pertama `id` yang belum punya tata letak; kosong = semua siap.
-fungsi anak_belum(t: *Bertipe, c: *Letak, id: Id): Id
+fungsi anak_belum(t: *Bertipe, c: *peta.Peta<bulat, Tata>, id: Id): Id
     var x = tipe_ambil(t, id)
     jika bulat(x.macam) == bulat(MacamTipe.Hasil) maka
         jika bermuatan(t, x.a) dan tidak tersimpan(c, x.a) maka
@@ -156,12 +151,12 @@ fungsi anak_belum(t: *Bertipe, c: *Letak, id: Id): Id
     kembalikan id_kosong()
 selesai
 
-fungsi ambil_tata(c: *Letak, id: Id): Tata
-    kembalikan nilai_atau(peta.cari<bulat, Tata>(c.isi, indeks(id)), tak_sah())
+fungsi ambil_tata(c: *peta.Peta<bulat, Tata>, id: Id): Tata
+    kembalikan nilai_atau(peta.cari<bulat, Tata>(c.*, indeks(id)), tak_sah())
 selesai
 
 # Nomor varian `i32`, lalu muatan terbesar di offset `selaras`.
-fungsi tata_jenis(t: *Bertipe, c: *Letak, mulai: bulat, jumlah: bulat): Tata
+fungsi tata_jenis(t: *Bertipe, c: *peta.Peta<bulat, Tata>, mulai: bulat, jumlah: bulat): Tata
     var selaras = 4
     var muatan = 0
     untuk i dalam mulai .. mulai + jumlah lakukan
@@ -187,7 +182,7 @@ fungsi tata_jenis(t: *Bertipe, c: *Letak, mulai: bulat, jumlah: bulat): Tata
 selesai
 
 # Tag `i32` (0 = sukses), lalu gabungan `T` dan nilai `jenis` galat di offset selaras.
-fungsi tata_galat(t: *Bertipe, c: *Letak, sukses: Id, himpunan: Id): Tata
+fungsi tata_galat(t: *Bertipe, c: *peta.Peta<bulat, Tata>, sukses: Id, himpunan: Id): Tata
     var selaras = 4
     var muatan = 0
     jika galat_jenis(t, himpunan) maka
@@ -228,7 +223,7 @@ fungsi lebih_besar(a: bulat, b: bulat): bulat
 selesai
 
 # Tata letak `id` bila semua anaknya sudah dihitung; ukuran dibatasi INT32_MAX.
-fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
+fungsi hitung(t: *Bertipe, c: *peta.Peta<bulat, Tata>, id: Id): Tata
     var s = tipe_skalar(t, id)
     jika s.sah maka
         jika bulat(s.tipe) == bulat(TipeIr.Nihil) maka
@@ -276,7 +271,7 @@ fungsi hitung(t: *Bertipe, c: *Letak, id: Id): Tata
 selesai
 
 # Tata letak tipe apa pun; tumpukan sendiri (CWE-674), rekursi menurut nilai sudah ditolak `T0008`.
-ekspor fungsi tata(t: *Bertipe, c: *Letak, id: Id): Tata
+ekspor fungsi tata(t: *Bertipe, c: *peta.Peta<bulat, Tata>, id: Id): Tata
     jika id_kosong_p(id) atau indeks(id) == indeks(tipe_tanpa()) maka
         kembalikan tak_sah()
     selesai
@@ -303,7 +298,7 @@ ekspor fungsi tata(t: *Bertipe, c: *Letak, id: Id): Tata
 selesai
 
 # Offset medan `minta` (indeks `Bertipe.medan`) pada rekaman `id` yang tata letaknya sah.
-ekspor fungsi geser_medan(t: *Bertipe, c: *Letak, id: Id, minta: bulat): bulat
+ekspor fungsi geser_medan(t: *Bertipe, c: *peta.Peta<bulat, Tata>, id: Id, minta: bulat): bulat
     var x = tipe_ambil(t, id)
     var geser = 0
     untuk i dalam x.medan_mulai .. x.medan_mulai + x.medan_jumlah lakukan
@@ -319,7 +314,7 @@ ekspor fungsi geser_medan(t: *Bertipe, c: *Letak, id: Id, minta: bulat): bulat
 selesai
 
 # Larik, rekaman, irisan, atau `T!G` yang tata letaknya sah.
-ekspor fungsi agregat_p(t: *Bertipe, c: *Letak, id: Id): boolan
+ekspor fungsi agregat_p(t: *Bertipe, c: *peta.Peta<bulat, Tata>, id: Id): boolan
     var w = tata(t, c, id)
     jika tidak w.sah maka
         kembalikan salah
