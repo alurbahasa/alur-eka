@@ -1,0 +1,264 @@
+# Argumen baris perintah dan teks bantuan (Desain Struktur Kompilator bagian 1).
+# Masukan tanpa nama biner; teks hasil meminjam dari argumen.
+impor keluar ambil GalatD, lapor_d
+impor inti_alur.diagnostik ambil DaftarDiagnostik, kode_sah
+impor inti_alur.target ambil Target
+impor target_alur.target ambil target_cari, target_host
+impor pass_alur.rencana ambil Profil, profil_cari
+impor opsi ambil Opsi
+
+ekspor jenis Perintah
+    TakSah
+    Bangun
+    Paket
+    Periksa
+    Cetak
+    Jelaskan
+    Versi
+    Bantuan
+selesai
+
+ekspor rekaman Argumen
+    perintah: Perintah
+    tahap: teks # `cetak`
+    masukan: teks # sumber, modul, kode, atau topik bantuan
+    keluaran: teks
+    target: Target
+    profil: Profil
+    pustaka: teks
+    waktu: boolan
+selesai
+
+fungsi perintah_cari(nama: teks): Perintah
+    jika nama == "bangun" maka
+        kembalikan Perintah.Bangun
+    selesai
+    jika nama == "paket" maka
+        kembalikan Perintah.Paket
+    selesai
+    jika nama == "periksa" maka
+        kembalikan Perintah.Periksa
+    selesai
+    jika nama == "cetak" maka
+        kembalikan Perintah.Cetak
+    selesai
+    jika nama == "jelaskan" maka
+        kembalikan Perintah.Jelaskan
+    selesai
+    jika nama == "--versi" maka
+        kembalikan Perintah.Versi
+    selesai
+    jika nama == "--bantuan" maka
+        kembalikan Perintah.Bantuan
+    selesai
+    kembalikan Perintah.TakSah
+selesai
+
+# Bit opsi; 0 = tidak dikenal.
+fungsi opsi_bit(nama: teks): bulat
+    jika nama == "-o" maka
+        kembalikan 1
+    selesai
+    jika nama == "--target" maka
+        kembalikan 2
+    selesai
+    jika nama == "--profil" maka
+        kembalikan 4
+    selesai
+    jika nama == "--pustaka" maka
+        kembalikan 8
+    selesai
+    jika nama == "--waktu" maka
+        kembalikan 16
+    selesai
+    kembalikan 0
+selesai
+
+# Gabungan bit opsi yang diterima perintah `p`.
+fungsi opsi_sah(p: Perintah): bulat
+    jika bulat(p) == bulat(Perintah.Bangun) maka
+        kembalikan 31
+    selesai
+    jika bulat(p) == bulat(Perintah.Paket) maka
+        kembalikan 1
+    selesai
+    kembalikan 0
+selesai
+
+# Isi opsi bernilai ke `a`; salah = sudah dilaporkan.
+fungsi opsi_isi(a: *Argumen, bit: bulat, nilai: teks, d: *DaftarDiagnostik): boolan
+    jika panjang(nilai) == 0 maka
+        lapor_d(d, GalatD.NilaiTakSah, nilai)
+        kembalikan salah
+    selesai
+    jika bit == 1 maka
+        a.keluaran = nilai
+    selesai
+    jika bit == 2 maka
+        var t = target_cari(nilai)
+        cocokkan t
+            kasus Opsi.Ada(x) maka
+                a.target = x
+            kasus Opsi.Tidak maka
+                lapor_d(d, GalatD.TargetTakDikenal, nilai)
+                kembalikan salah
+        selesai
+    selesai
+    jika bit == 4 maka
+        var p = profil_cari(nilai)
+        cocokkan p
+            kasus Opsi.Ada(x) maka
+                a.profil = x
+            kasus Opsi.Tidak maka
+                lapor_d(d, GalatD.NilaiTakSah, nilai)
+                kembalikan salah
+        selesai
+    selesai
+    jika bit == 8 maka
+        a.pustaka = nilai
+    selesai
+    kembalikan benar
+selesai
+
+# Argumen posisi ke-`ke` (mulai 0); salah = sudah dilaporkan.
+fungsi posisi_isi(a: *Argumen, ke: bulat, nilai: teks, d: *DaftarDiagnostik): boolan
+    jika panjang(nilai) == 0 maka
+        lapor_d(d, GalatD.NilaiTakSah, nilai)
+        kembalikan salah
+    selesai
+    var cetak_ = bulat(a.perintah) == bulat(Perintah.Cetak)
+    var batas = 1
+    jika cetak_ maka
+        batas = 2
+    selesai
+    jika bulat(a.perintah) == bulat(Perintah.Versi) maka
+        batas = 0
+    selesai
+    jika ke >= batas maka
+        lapor_d(d, GalatD.ArgumenBerlebih, nilai)
+        kembalikan salah
+    selesai
+    jika cetak_ dan ke == 0 maka
+        a.tahap = nilai
+        kembalikan benar
+    selesai
+    jika bulat(a.perintah) == bulat(Perintah.Jelaskan) dan tidak kode_sah(nilai) maka
+        lapor_d(d, GalatD.NilaiTakSah, nilai)
+        kembalikan salah
+    selesai
+    jika bulat(a.perintah) == bulat(Perintah.Bantuan) maka
+        var topik = perintah_cari(nilai)
+        jika bulat(topik) == bulat(Perintah.TakSah) maka
+            lapor_d(d, GalatD.NilaiTakSah, nilai)
+            kembalikan salah
+        selesai
+    selesai
+    a.masukan = nilai
+    kembalikan benar
+selesai
+
+# Jumlah argumen posisi wajib.
+fungsi posisi_wajib(p: Perintah): bulat
+    jika bulat(p) == bulat(Perintah.Cetak) maka
+        kembalikan 2
+    selesai
+    jika bulat(p) == bulat(Perintah.Versi) atau bulat(p) == bulat(Perintah.Bantuan) maka
+        kembalikan 0
+    selesai
+    kembalikan 1
+selesai
+
+fungsi urai_sisa(a: *Argumen, isi: []teks, d: *DaftarDiagnostik): boolan
+    var terpakai = 0
+    var ke = 0
+    var i = 1
+    selama i < panjang(isi) lakukan
+        var x = isi[i]
+        i = i + 1
+        var berstrip = salah
+        jika panjang(x) > 0 maka
+            berstrip = x[0] == byte(45)
+        selesai
+        jika tidak berstrip maka
+            jika tidak posisi_isi(a, ke, x, d) maka
+                kembalikan salah
+            selesai
+            ke = ke + 1
+        lainnya
+            var bit = opsi_bit(x)
+            jika (bit bit_dan opsi_sah(a.perintah)) == 0 maka
+                lapor_d(d, GalatD.OpsiTakDikenal, x)
+                kembalikan salah
+            selesai
+            jika (bit bit_dan terpakai) != 0 maka
+                lapor_d(d, GalatD.OpsiBerulang, x)
+                kembalikan salah
+            selesai
+            terpakai = terpakai + bit
+            jika bit == 16 maka
+                a.waktu = benar
+            lainnya
+                jika i >= panjang(isi) maka
+                    lapor_d(d, GalatD.OpsiTanpaNilai, x)
+                    kembalikan salah
+                selesai
+                jika tidak opsi_isi(a, bit, isi[i], d) maka
+                    kembalikan salah
+                selesai
+                i = i + 1
+            selesai
+        selesai
+    selesai
+    jika ke < posisi_wajib(a.perintah) maka
+        lapor_d(d, GalatD.ArgumenKurang, isi[0])
+        kembalikan salah
+    selesai
+    kembalikan benar
+selesai
+
+# `isi` = argumen tanpa nama biner. Galat = satu diagnostik `D` dan `perintah` = `TakSah`.
+ekspor fungsi argumen_urai(isi: []teks, d: *DaftarDiagnostik): Argumen
+    var a = Argumen(
+        perintah: Perintah.TakSah,
+        tahap: "",
+        masukan: "",
+        keluaran: "",
+        target: target_host(),
+        profil: Profil.Debug,
+        pustaka: "",
+        waktu: salah,
+    )
+    jika panjang(isi) == 0 maka
+        lapor_d(d, GalatD.PerintahKosong, "")
+        kembalikan a
+    selesai
+    a.perintah = perintah_cari(isi[0])
+    jika bulat(a.perintah) == bulat(Perintah.TakSah) maka
+        lapor_d(d, GalatD.PerintahTakDikenal, isi[0])
+        kembalikan a
+    selesai
+    jika tidak urai_sisa(&a, isi, d) maka
+        a.perintah = Perintah.TakSah
+    selesai
+    kembalikan a
+selesai
+
+# `topik` = nama perintah; kosong = seluruh perintah.
+ekspor fungsi bantuan_teks(topik: teks): teks
+    jika topik == "bangun" maka
+        kembalikan "alur bangun <sumber> [-o <keluaran>] [--target <nama>] [--profil <debug|rilis>] [--pustaka <folder>] [--waktu]\n  Bangun aplikasi mandiri.\n"
+    selesai
+    jika topik == "paket" maka
+        kembalikan "alur paket <modul> [-o <paket.alp>]\n  Bangun pustaka.\n"
+    selesai
+    jika topik == "periksa" maka
+        kembalikan "alur periksa <sumber>\n  Tampilkan diagnostik tanpa membuat biner.\n"
+    selesai
+    jika topik == "cetak" maka
+        kembalikan "alur cetak <tahap> <sumber>\n  Cetak keluaran satu tahap.\n"
+    selesai
+    jika topik == "jelaskan" maka
+        kembalikan "alur jelaskan <kode>\n  Uraikan satu kode galat.\n"
+    selesai
+    kembalikan "Pemakaian: alur <perintah> [argumen]\n  bangun <sumber>\n  paket <modul>\n  periksa <sumber>\n  cetak <tahap> <sumber>\n  jelaskan <kode>\n  --versi\n  --bantuan [perintah]\n"
+selesai

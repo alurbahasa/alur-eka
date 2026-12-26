@@ -3,16 +3,19 @@ impor konsol ambil galat_keluar, tulis
 impor proses ambil keluar
 impor teks ambil TeksMilik, lihat
 impor teks.pembangun sebagai bgn
+impor versi ambil VERSI
 
-# Kode keluar galat internal (`EX_SOFTWARE`).
+# Kode keluar galat internal (Desain Driver bagian 2).
 ekspor fungsi kode_keluar(): bulat
-    kembalikan 70
+    kembalikan 4
 selesai
 
 # Teks galat internal; `posisi` kosong = tanpa baris posisi. Pemanggil `lepas`.
 ekspor fungsi galat_internal_teks(tahap: teks, pesan: teks, posisi: teks): TeksMilik
     var b = bgn.baru()
-    bgn.tambah(&b, "alur 0.0.0: galat internal pada tahap ")
+    bgn.tambah(&b, "alur ")
+    bgn.tambah(&b, VERSI)
+    bgn.tambah(&b, ": galat internal pada tahap ")
     bgn.tambah(&b, tahap)
     bgn.tambah(&b, ": ")
     bgn.tambah(&b, pesan)

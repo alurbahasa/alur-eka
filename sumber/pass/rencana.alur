@@ -1,11 +1,23 @@
 # Daftar pass per profil (Desain Optimasi). Pass = data; pemeriksa IR jalan sesudah tiap pass.
 impor daftar sebagai dft
+impor opsi ambil Opsi
 impor tengah_alur.ir ambil Program
 impor tengah_alur.periksa ambil Langgar, periksa_ir
 
 ekspor jenis Profil
     Debug
     Rilis
+selesai
+
+# Nama profil (cocok persis); tidak ada = `Opsi.Tidak`.
+ekspor fungsi profil_cari(nama: teks): Opsi<Profil>
+    jika nama == "debug" maka
+        kembalikan Opsi.Ada(Profil.Debug)
+    selesai
+    jika nama == "rilis" maka
+        kembalikan Opsi.Ada(Profil.Rilis)
+    selesai
+    kembalikan Opsi.Tidak
 selesai
 
 ekspor rekaman Pass

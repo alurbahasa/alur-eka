@@ -1,0 +1,13 @@
+edisi_manifes = 1
+
+[paket]
+nama = "uji_driver"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../../sumber/inti" }
+target_alur = { jalur = "../../sumber/target" }
+pass_alur = { jalur = "../../sumber/pass" }
+tengah_alur = { jalur = "../../sumber/tengah" }
+driver_alur = { jalur = "../../sumber/driver" }

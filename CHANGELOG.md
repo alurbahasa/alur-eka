@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: pengurai perintah `alur` dan teks bantuan.
 - Kompilator: program berisi banyak modul diturunkan ke IR sekaligus.
 - Kompilator: berkas PE32+ memuat data pelepasan tumpukan (`.pdata`, `.xdata`).
 - Kompilator: berkas PE32+ memanggil fungsi `kernel32` lewat tabel impor.

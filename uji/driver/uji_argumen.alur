@@ -1,0 +1,88 @@
+# Argumen baris perintah: satu kasus per galat `D` (Desain Driver tahap 12.2).
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.tabel ambil id_dari_indeks
+impor inti_alur.target ambil Target
+impor driver_alur.argumen ambil Argumen, Perintah, argumen_urai, bantuan_teks
+impor pass_alur.rencana ambil Profil
+impor teks ambil lihat
+
+# Benar bila urai gagal dengan tepat satu diagnostik berkode `kode`.
+fungsi ditolak(isi: []teks, kode: teks): boolan
+    var d = dg.daftar_diagnostik_awal()
+    var a = argumen_urai(isi, &d)
+    var cocok = bulat(a.perintah) == bulat(Perintah.TakSah) dan dg.daftar_diagnostik_jumlah(d) == 1
+    jika cocok maka
+        var x = dg.diagnostik_ambil(d, id_dari_indeks(0))
+        cocok = lihat(x.kode) == kode
+    selesai
+    dg.daftar_diagnostik_lepas(d)
+    kembalikan cocok
+selesai
+
+uji "argumen: bangun lengkap"
+    var isi = [
+        "bangun",
+        "a.alur",
+        "-o",
+        "a.exe",
+        "--target",
+        "linux-x86_64",
+        "--profil",
+        "rilis",
+        "--pustaka",
+        "p",
+        "--waktu",
+    ]
+    var d = dg.daftar_diagnostik_awal()
+    var a = argumen_urai(isi[0:], &d)
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
+    pastikan(bulat(a.perintah) == bulat(Perintah.Bangun), "perintah")
+    pastikan(a.masukan == "a.alur", "sumber")
+    pastikan(a.keluaran == "a.exe", "keluaran")
+    pastikan(a.target.nama == "linux-x86_64", "target")
+    pastikan(bulat(a.profil) == bulat(Profil.Rilis), "profil")
+    pastikan(a.pustaka == "p", "pustaka")
+    pastikan(a.waktu, "waktu")
+    dg.daftar_diagnostik_lepas(d)
+selesai
+
+uji "argumen: cetak, versi, bantuan"
+    var cetak_ = ["cetak", "leksikal", "a.alur"]
+    var versi = ["--versi"]
+    var bantuan = ["--bantuan", "bangun"]
+    var d = dg.daftar_diagnostik_awal()
+    var a = argumen_urai(cetak_[0:], &d)
+    pastikan(a.tahap == "leksikal" dan a.masukan == "a.alur", "cetak")
+    var b = argumen_urai(versi[0:], &d)
+    pastikan(bulat(b.perintah) == bulat(Perintah.Versi), "versi")
+    var c = argumen_urai(bantuan[0:], &d)
+    pastikan(c.masukan == "bangun", "topik")
+    pastikan(panjang(bantuan_teks(c.masukan)) > 0, "teks bantuan")
+    pastikan(dg.daftar_diagnostik_jumlah(d) == 0, "tanpa galat")
+    dg.daftar_diagnostik_lepas(d)
+selesai
+
+uji "argumen: D0001"
+    var tanpa = ["x"]
+    pastikan(ditolak(tanpa[0:0], "D0001"), "kosong")
+    pastikan(ditolak(tanpa[0:], "D0001"), "perintah tak dikenal")
+    var opsi = ["periksa", "a.alur", "--waktu"]
+    pastikan(ditolak(opsi[0:], "D0001"), "opsi tak dikenal")
+    var nilai = ["bangun", "a.alur", "-o"]
+    pastikan(ditolak(nilai[0:], "D0001"), "tanpa nilai")
+    var ulang_ = ["bangun", "a.alur", "--waktu", "--waktu"]
+    pastikan(ditolak(ulang_[0:], "D0001"), "berulang")
+    var kurang = ["cetak", "leksikal"]
+    pastikan(ditolak(kurang[0:], "D0001"), "kurang")
+    var lebih = ["periksa", "a.alur", "b.alur"]
+    pastikan(ditolak(lebih[0:], "D0001"), "berlebih")
+    var profil = ["bangun", "a.alur", "--profil", "cepat"]
+    pastikan(ditolak(profil[0:], "D0001"), "profil")
+    var kode = ["jelaskan", "Z9"]
+    pastikan(ditolak(kode[0:], "D0001"), "kode")
+selesai
+
+uji "argumen: D0005"
+    var isi = ["bangun", "a.alur", "--target", "lain"]
+    pastikan(ditolak(isi[0:], "D0005"), "target")
+selesai

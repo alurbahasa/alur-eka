@@ -1,0 +1,63 @@
+# Kode keluar dan pesan `D` (Desain Driver bagian 2). Galat internal: `fatal.kode_keluar`.
+impor inti_alur.diagnostik ambil DaftarDiagnostik, diagnostik_galat
+impor teks ambil lihat, lepas
+impor teks.pembangun sebagai bgn
+
+ekspor tetap KELUAR_SUKSES = 0
+ekspor tetap KELUAR_SUMBER = 1
+ekspor tetap KELUAR_LINGKUNGAN = 2
+
+ekspor jenis GalatD
+    PerintahKosong
+    PerintahTakDikenal
+    OpsiTakDikenal
+    OpsiTanpaNilai
+    OpsiBerulang
+    ArgumenKurang
+    ArgumenBerlebih
+    NilaiTakSah
+    TargetTakDikenal
+selesai
+
+fungsi pesan_d(g: GalatD): teks
+    cocokkan g
+        kasus GalatD.PerintahKosong maka
+            kembalikan "perintah tidak diberikan"
+        kasus GalatD.PerintahTakDikenal maka
+            kembalikan "perintah tidak dikenal"
+        kasus GalatD.OpsiTakDikenal maka
+            kembalikan "opsi tidak dikenal"
+        kasus GalatD.OpsiTanpaNilai maka
+            kembalikan "opsi butuh nilai"
+        kasus GalatD.OpsiBerulang maka
+            kembalikan "opsi berulang"
+        kasus GalatD.ArgumenKurang maka
+            kembalikan "argumen kurang untuk"
+        kasus GalatD.ArgumenBerlebih maka
+            kembalikan "argumen berlebih"
+        kasus GalatD.NilaiTakSah maka
+            kembalikan "nilai tidak sah"
+        kasus GalatD.TargetTakDikenal maka
+            kembalikan "target tidak dikenal"
+    selesai
+    kembalikan ""
+selesai
+
+# Mencatat galat `D`; `nilai` = argumen penyebab, kosong = tanpa kutipan.
+ekspor fungsi lapor_d(d: *DaftarDiagnostik, g: GalatD, nilai: teks)
+    var b = bgn.baru()
+    bgn.tambah(&b, pesan_d(g))
+    jika panjang(nilai) > 0 maka
+        bgn.tambah(&b, ": `")
+        bgn.tambah(&b, nilai)
+        bgn.tambah(&b, "`")
+    selesai
+    var kode = "D0001"
+    jika bulat(g) == bulat(GalatD.TargetTakDikenal) maka
+        kode = "D0005"
+    selesai
+    var t = bgn.ke_teks(b)
+    var x = diagnostik_galat(d, kode, lihat(t))
+    lepas(t)
+    bgn.lepas(b)
+selesai
