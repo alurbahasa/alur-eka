@@ -117,3 +117,4 @@ Istilah baku untuk nama berkas, folder, tipe, fungsi, dan variabel. Tambahkan is
 | `alokasi` | Pemberian register fisik ke register maya | register allocation |
 | `ModelObjek` | Seksi, simbol, dan relokasi sebelum ditulis ke PE atau ELF | object model |
 | `relokasi` | Tambalan alamat yang diisi saat penulisan biner | relocation |
+| `tata` | Penempatan seksi: RVA, ofset berkas, alamat simbol | layout |

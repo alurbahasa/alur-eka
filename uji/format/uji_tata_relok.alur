@@ -1,0 +1,83 @@
+# Uji `format/tata` dan `format/relok`: alamat, tambalan, `F0001`, `F0003`.
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.serial sebagai srl
+impor kodegen_alur.objek sebagai ob ambil JenisRelok, JenisSimbol, Relok, Seksi, Simbol
+impor format_alur.tata sebagai tt ambil BarisSeksi
+impor format_alur.relok sebagai rl
+
+fungsi isi(p: *srl.Penulis, n: bulat)
+    untuk i dalam 0 .. n lakukan
+        srl.tulis_u8(p, byte(0))
+    selesai
+selesai
+
+fungsi simbol(nama: teks, seksi: Seksi, ofs: bulat): Simbol
+    kembalikan Simbol(nama: nama, jenis_simbol: JenisSimbol.Data, seksi: seksi, ofs: ofs, ukuran: 1)
+selesai
+
+fungsi relok(seksi: Seksi, ofs: bulat, jenis_relok: JenisRelok, ke: bulat, tambah: bulat): Relok
+    kembalikan Relok(seksi: seksi, ofs: ofs, jenis_relok: jenis_relok, simbol: ke, tambah: tambah)
+selesai
+
+fungsi byte_di(p: srl.Penulis, i: bulat): bulat
+    var s = srl.penulis_hasil(p)
+    kembalikan bulat(s[i])
+selesai
+
+uji "tata dan relok: alamat dan tambalan"
+    var o = ob.objek_baru()
+    isi(&o.kode, 16)
+    isi(&o.data, 16)
+    pastikan(ob.tambah_simbol(&o, simbol("k", Seksi.Kode, 0)) == 0, "k")
+    pastikan(ob.tambah_simbol(&o, simbol("d", Seksi.Data, 8)) == 1, "d")
+    pastikan(ob.tambah_relok(&o, relok(Seksi.Kode, 4, JenisRelok.Rel32, 1, -4)), "rel32")
+    pastikan(ob.tambah_relok(&o, relok(Seksi.Data, 0, JenisRelok.Dir64, 0, 0)), "dir64")
+    pastikan(ob.tambah_relok(&o, relok(Seksi.Data, 8, JenisRelok.Rel32, 0, -4)), "mundur")
+    var d = dg.daftar_diagnostik_awal()
+    var t = tt.tata_bangun(&o, 600, 0, 0, 0, &d)
+    var kode = dft.ambil<BarisSeksi>(t.seksi, 0)
+    var baca = dft.ambil<BarisSeksi>(t.seksi, 1)
+    var data = dft.ambil<BarisSeksi>(t.seksi, 2)
+    pastikan(t.ukuran_kepala == 1024, "kepala")
+    pastikan(kode.rva == 4096 dan kode.ofs == 1024 dan kode.ukuran_berkas == 512, "kode")
+    pastikan(baca.rva == 0 dan baca.ofs == 0, "kosong dibuang")
+    pastikan(data.rva == 8192 dan data.ofs == 1536, "data")
+    pastikan(t.ukuran_berkas == 2048 dan t.ukuran_gambar == 12288, "ukuran")
+    pastikan(dft.ambil<bulat>(t.alamat, 1) == 8200, "alamat")
+    rl.terapkan(&o, &t, &d)
+    pastikan(d.jumlah_galat == 0, "tanpa galat")
+    # 8200 - 4 - 4100 = 4096
+    pastikan(byte_di(o.kode, 4) == 0 dan byte_di(o.kode, 5) == 16, "rel32")
+    # 0x140001000
+    pastikan(
+        byte_di(o.data, 1) == 16 dan byte_di(o.data, 3) == 64 dan byte_di(o.data, 4) == 1,
+        "dir64",
+    )
+    # 4096 - 4 - 8200 = -4108 = 0xFFFFEFF4
+    pastikan(
+        byte_di(o.data, 8) == 244 dan byte_di(o.data, 9) == 239 dan byte_di(o.data, 11) == 255,
+        "negatif",
+    )
+    tt.tata_lepas(t)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai
+
+uji "tata dan relok: F0001 dan F0003"
+    var o = ob.objek_baru()
+    isi(&o.kode, 8)
+    pastikan(ob.tambah_simbol(&o, simbol("k", Seksi.Kode, 0)) == 0, "k")
+    var hilang = ob.simbol_luar(&o, "hilang")
+    pastikan(ob.tambah_relok(&o, relok(Seksi.Kode, 0, JenisRelok.Rel32, hilang, -4)), "hilang")
+    pastikan(ob.tambah_relok(&o, relok(Seksi.Kode, 4, JenisRelok.Rel32, 0, 4294967296)), "jauh")
+    var d = dg.daftar_diagnostik_awal()
+    var t = tt.tata_bangun(&o, 400, 0, 0, 0, &d)
+    pastikan(d.jumlah_galat == 1, "F0001")
+    rl.terapkan(&o, &t, &d)
+    pastikan(d.jumlah_galat == 2, "F0003")
+    pastikan(byte_di(o.kode, 0) == 0 dan byte_di(o.kode, 4) == 0, "tak ditambal")
+    tt.tata_lepas(t)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai

@@ -1,0 +1,11 @@
+edisi_manifes = 1
+
+[paket]
+nama = "uji_format"
+versi = "0.0.0"
+stabilitas = "uji"
+
+[dependensi]
+inti_alur = { jalur = "../../sumber/inti" }
+kodegen_alur = { jalur = "../../sumber/kodegen" }
+format_alur = { jalur = "../../sumber/format" }

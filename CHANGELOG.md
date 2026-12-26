@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: tata seksi PE dan penerapan relokasi `REL32`/`DIR64` (awal penulis format).
 - Kompilator: fungsi aritmetika bulat satu blok menjadi kode x86-64.
 - Kompilator: deklarasi fungsi `luar` berparameter skalar diturunkan ke IR.
 - Kompilator: panggilan `luar` konvensi System V dan Windows x64 menjadi kode dengan simbol dan pustakanya.

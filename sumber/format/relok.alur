@@ -1,0 +1,53 @@
+# Penerapan `REL32` dan `DIR64` ke byte seksi (Desain Format).
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
+impor inti_alur.fatal ambil galat_internal
+impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.objek sebagai ob ambil JenisRelok, ModelObjek, Relok
+impor tata sebagai tt ambil BarisSeksi, Tata
+
+fungsi tambal(p: *Penulis, r: Relok, v: bulat)
+    jika bulat(r.jenis_relok) == bulat(JenisRelok.Dir64) maka
+        srl.tambal_u64(p, r.ofs, taktanda64(v))
+    lainnya
+        srl.tambal_u32(p, r.ofs, taktanda32(v))
+    selesai
+selesai
+
+# Relokasi ke simbol tak terdefinisi dilewati (`F0001` sudah dilaporkan `tata`).
+ekspor fungsi terapkan(o: *ModelObjek, t: *Tata, d: *DaftarDiagnostik)
+    untuk i dalam 0 .. dft.panjang<Relok>(o.relok) lakukan
+        var r = dft.ambil<Relok>(o.relok, i)
+        var s = dft.ambil<bulat>(t.alamat, r.simbol)
+        jika s == -2 maka
+            galat_internal("format/relok", "simbol impor tanpa alamat IAT")
+        selesai
+        jika s >= 0 maka
+            var b = dft.ambil<BarisSeksi>(t.seksi, bulat(r.seksi))
+            var v = 0
+            var muat = benar
+            jika bulat(r.jenis_relok) == bulat(JenisRelok.Dir64) maka
+                v = tt.basis_gambar() + s + r.tambah
+            lainnya
+                v = s + r.tambah - (b.rva + r.ofs)
+                muat = v >= -2147483648 dan v <= 2147483647
+            selesai
+            jika tidak muat maka
+                var x = dg.diagnostik_tambah(
+                    d,
+                    Tingkat.Galat,
+                    "F0003",
+                    rentang_tanpa(),
+                    "perpindahan REL32 di luar i32",
+                )
+                lainnya jika bulat(r.seksi) == 0 maka
+                    tambal(&o.kode, r, v)
+                    lainnya jika bulat(r.seksi) == 1 maka
+                        tambal(&o.data_baca, r, v)
+                    lainnya
+                        tambal(&o.data, r, v)
+            selesai
+        selesai
+    selesai
+selesai

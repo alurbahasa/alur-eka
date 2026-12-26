@@ -49,6 +49,15 @@ ekspor fungsi tulis_u64(p: *Penulis, v: taktanda64)
     bn.tulis_u64_le(ruang(p, 8), 0, v)
 selesai
 
+# Menimpa byte tertulis mulai `ofs`; pemanggil menjamin batas.
+ekspor fungsi tambal_u32(p: *Penulis, ofs: bulat, v: taktanda32)
+    bn.tulis_u32_le(dft.lihat(p.isi), ofs, v)
+selesai
+
+ekspor fungsi tambal_u64(p: *Penulis, ofs: bulat, v: taktanda64)
+    bn.tulis_u64_le(dft.lihat(p.isi), ofs, v)
+selesai
+
 ekspor fungsi tulis_uleb(p: *Penulis, nilai: taktanda64)
     var v = nilai
     selama benar lakukan

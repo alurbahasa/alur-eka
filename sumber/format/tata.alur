@@ -1,0 +1,125 @@
+# Tata seksi PE: RVA, ofset berkas, dan alamat (RVA) simbol (Desain Format).
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
+impor inti_alur.posisi ambil rentang_tanpa
+impor kodegen_alur.objek sebagai ob ambil JenisSimbol, ModelObjek
+impor teks.pembangun sebagai bgn
+
+# Urutan = urutan seksi di berkas; tiga pertama sama dengan `objek.Seksi`.
+ekspor jenis SeksiPe
+    SeksiKode
+    SeksiBaca
+    SeksiData
+    SeksiImpor
+    SeksiPdata
+    SeksiXdata
+selesai
+
+# Seksi kosong: `rva`, `ofs`, `ukuran_berkas` 0.
+ekspor rekaman BarisSeksi
+    rva: bulat
+    ofs: bulat
+    ukuran: bulat
+    ukuran_berkas: bulat
+selesai
+
+ekspor rekaman Tata
+    seksi: dft.Daftar<BarisSeksi> # indeks `SeksiPe`
+    alamat: dft.Daftar<bulat> # indeks simbol; -1 = tak terdefinisi, -2 = impor menunggu IAT
+    ukuran_kepala: bulat
+    ukuran_berkas: bulat
+    ukuran_gambar: bulat
+selesai
+
+ekspor fungsi basis_gambar(): bulat
+    kembalikan 5368709120 # 0x140000000
+selesai
+
+fungsi ratakan(v: bulat, a: bulat): bulat
+    kembalikan (v + a - 1) / a * a
+selesai
+
+ekspor fungsi tata_lepas(t: Tata)
+    dft.lepas<BarisSeksi>(t.seksi)
+    dft.lepas<bulat>(t.alamat)
+selesai
+
+fungsi lapor_tanpa_definisi(d: *DaftarDiagnostik, nama: teks)
+    var p = bgn.baru()
+    bgn.tambah(&p, "simbol tanpa definisi dan tanpa impor: ")
+    bgn.tambah(&p, nama)
+    var x = dg.diagnostik_tambah(d, Tingkat.Galat, "F0001", rentang_tanpa(), bgn.hasil(p))
+    bgn.lepas(p)
+selesai
+
+# `ukuran_kepala` = byte header sebelum diratakan (pemilik: `format/pe`). Pemanggil melepas hasil.
+ekspor fungsi tata_bangun(
+    o: *ModelObjek,
+    ukuran_kepala: bulat,
+    ukuran_impor: bulat,
+    ukuran_pdata: bulat,
+    ukuran_xdata: bulat,
+    d: *DaftarDiagnostik,
+): Tata
+    var seksi = dft.baru<BarisSeksi>()
+    var kepala = ratakan(ukuran_kepala, 512)
+    var rva = ratakan(ukuran_kepala, 4096)
+    var ofs = kepala
+    untuk i dalam 0 .. 6 lakukan
+        var n = 0
+        jika i == 0 maka
+            n = dft.panjang<byte>(o.kode.isi)
+            lainnya jika i == 1 maka
+                n = dft.panjang<byte>(o.data_baca.isi)
+                lainnya jika i == 2 maka
+                    n = dft.panjang<byte>(o.data.isi)
+                    lainnya jika i == 3 maka
+                        n = ukuran_impor
+                        lainnya jika i == 4 maka
+                            n = ukuran_pdata
+                        lainnya
+                            n = ukuran_xdata
+        selesai
+        jika n == 0 maka
+            dft.tambah<BarisSeksi>(&seksi, BarisSeksi(rva: 0, ofs: 0, ukuran: 0, ukuran_berkas: 0))
+        lainnya
+            var nb = ratakan(n, 512)
+            dft.tambah<BarisSeksi>(
+                &seksi,
+                BarisSeksi(rva: rva, ofs: ofs, ukuran: n, ukuran_berkas: nb),
+            )
+            rva = rva + ratakan(n, 4096)
+            ofs = ofs + nb
+        selesai
+    selesai
+
+    var alamat = dft.baru<bulat>()
+    var jumlah = dft.panjang<ob.Simbol>(o.simbol)
+    untuk i dalam 0 .. jumlah lakukan
+        var s = dft.ambil<ob.Simbol>(o.simbol, i)
+        jika bulat(s.jenis_simbol) == bulat(JenisSimbol.Luar) maka
+            dft.tambah<bulat>(&alamat, -1)
+        lainnya
+            var b = dft.ambil<BarisSeksi>(seksi, bulat(s.seksi))
+            dft.tambah<bulat>(&alamat, b.rva + s.ofs)
+        selesai
+    selesai
+    untuk i dalam 0 .. dft.panjang<ob.Impor>(o.daftar_impor) lakukan
+        var m = dft.ambil<ob.Impor>(o.daftar_impor, i)
+        dft.pasang<bulat>(alamat, m.simbol, -2)
+    selesai
+    untuk i dalam 0 .. jumlah lakukan
+        jika dft.ambil<bulat>(alamat, i) == -1 maka
+            var s = dft.ambil<ob.Simbol>(o.simbol, i)
+            lapor_tanpa_definisi(d, s.nama)
+        selesai
+    selesai
+
+    kembalikan Tata(
+        seksi: seksi,
+        alamat: alamat,
+        ukuran_kepala: kepala,
+        ukuran_berkas: ofs,
+        ukuran_gambar: rva,
+    )
+selesai
