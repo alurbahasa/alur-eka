@@ -7,6 +7,7 @@ impor kodegen_alur.objek sebagai ob ambil JenisSimbol, Seksi, Simbol
 impor opsi ambil Opsi
 impor target_alur.target ambil target_cari, target_host
 impor format_alur.format sebagai fm
+impor format_alur.pe_lepas sebagai plp
 
 fungsi sasaran(nama: teks): Target
     cocokkan target_cari(nama)
@@ -91,6 +92,51 @@ uji "pe: tabel impor urut (pustaka, nama)"
     pastikan(u32_di(b, 1024 + 64) == 8336, "ILT a.dll")
     pastikan(u32_di(b, 1024 + 80) == 8340, "ILT kernel32 mulai ExitProcess")
     srl.penulis_lepas(p)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai
+
+fungsi lepasan(o: *ob.ModelObjek, ofs: bulat, reg: bulat, ukuran: bulat)
+    var x = ob.Pelepasan(simbol: 0, ofs: ofs, reg: reg, ukuran: ukuran)
+    dft.tambah<ob.Pelepasan>(&o.pelepasan, x)
+selesai
+
+fungsi cocok(data: []byte, ofs: bulat, harap: []bulat)
+    untuk i dalam 0 .. panjang(harap) lakukan
+        pastikan(bulat(data[ofs + i]) == harap[i], "byte")
+    selesai
+selesai
+
+uji "pe: pdata dan xdata"
+    var o = program()
+    lepasan(&o, 1, 3, 0) # push rbx
+    lepasan(&o, 5, -1, 40) # sub rsp, 40
+    var d = dg.daftar_diagnostik_awal()
+    var p = fm.format_tulis(&o, sasaran("windows-x86_64"), "mulai", &d)
+    var b = srl.penulis_hasil(p)
+    pastikan(d.jumlah_galat == 0 dan panjang(b) == 2048, "ukuran")
+    pastikan(u32_di(b, 224) == 8192 dan u32_di(b, 228) == 12, "direktori pengecualian")
+    pastikan(u32_di(b, 1024) == 4096 dan u32_di(b, 1028) == 4097, "rentang fungsi")
+    pastikan(u32_di(b, 1032) == 12288, "alamat UNWIND_INFO")
+    var harap = [1, 5, 2, 0, 5, 66, 1, 48]
+    cocok(b, 1536, harap[0:8])
+    srl.penulis_lepas(p)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai
+
+uji "pe: alokasi besar dan F0005"
+    var o = program()
+    lepasan(&o, 7, -1, 4096)
+    var d = dg.daftar_diagnostik_awal()
+    var t = plp.lepas_bangun(&o, &d)
+    var harap = [1, 7, 2, 0, 7, 1, 0, 2]
+    cocok(srl.penulis_hasil(t.xdata), 0, harap[0:8])
+    plp.lepas_lepas(t)
+    lepasan(&o, 256, -1, 8)
+    var u = plp.lepas_bangun(&o, &d)
+    pastikan(d.jumlah_galat == 1, "F0005")
+    plp.lepas_lepas(u)
     dg.daftar_diagnostik_lepas(d)
     ob.objek_lepas(o)
 selesai

@@ -117,6 +117,34 @@ uji "pe: biner keluar 0, 1, 255"
     pastikan(jalan(255) == 255, "255")
 selesai
 
+# `push rbx; sub rsp, 32; mov eax, 5; add rsp, 32; pop rbx; ret` dengan data pelepasan.
+fungsi jalan_lepas(): bulat
+    var o = ob.objek_baru()
+    var isi = [83, 72, 131, 236, 32, 184, 5, 0, 0, 0, 72, 131, 196, 32, 91, 195]
+    untuk i dalam 0 .. 16 lakukan
+        srl.tulis_u8(&o.kode, byte(isi[i]))
+    selesai
+    var x = ob.tambah_simbol(
+        &o,
+        Simbol(
+            nama: "mulai",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: Seksi.Kode,
+            ofs: 0,
+            ukuran: 16,
+        ),
+    )
+    var dorong = ob.Pelepasan(simbol: x, ofs: 1, reg: 3, ukuran: 0)
+    var pesan = ob.Pelepasan(simbol: x, ofs: 5, reg: -1, ukuran: 32)
+    dft.tambah<ob.Pelepasan>(&o.pelepasan, dorong)
+    dft.tambah<ob.Pelepasan>(&o.pelepasan, pesan)
+    kembalikan jalankan_objek(o)
+selesai
+
+uji "pe: biner dengan data pelepasan"
+    pastikan(jalan_lepas() == 5, "keluar")
+selesai
+
 uji "pe: panggilan kernel32"
     pastikan(jalan_impor() == 7, "ExitProcess")
 selesai

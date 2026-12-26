@@ -1,0 +1,133 @@
+# `.pdata`, `.xdata`: satu `UNWIND_INFO` versi 1 per fungsi ber-`Pelepasan` (Desain Format).
+impor daftar sebagai dft
+impor inti_alur.diagnostik sebagai dg ambil DaftarDiagnostik, Tingkat
+impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.objek sebagai ob ambil ModelObjek, Pelepasan, Simbol
+impor teks.pembangun sebagai bgn
+
+ekspor rekaman BarisLepas
+    simbol: bulat
+    ofs: bulat # awal `UNWIND_INFO` di `.xdata`
+selesai
+
+# `baris` urut `BeginAddress`: `pelepasan` terisi menurut urutan pancar.
+ekspor rekaman TabelLepas
+    xdata: Penulis
+    baris: dft.Daftar<BarisLepas>
+selesai
+
+ekspor fungsi lepas_lepas(t: TabelLepas)
+    srl.penulis_lepas(t.xdata)
+    dft.lepas<BarisLepas>(t.baris)
+selesai
+
+# Jumlah slot kode 2 byte.
+fungsi slot(x: Pelepasan): bulat
+    jika x.reg >= 0 maka
+        kembalikan 1
+    selesai
+    jika x.ukuran <= 128 maka
+        kembalikan 1
+    selesai
+    jika x.ukuran <= 524280 maka
+        kembalikan 2
+    selesai
+    kembalikan 3
+selesai
+
+# `PUSH_NONVOL` 0, `ALLOC_LARGE` 1, `ALLOC_SMALL` 2; byte kedua = op + info * 16.
+fungsi tulis_kode(p: *Penulis, x: Pelepasan)
+    srl.tulis_u8(p, byte(x.ofs))
+    jika x.reg >= 0 maka
+        srl.tulis_u8(p, byte(x.reg * 16))
+        kembalikan
+    selesai
+    jika x.ukuran <= 128 maka
+        srl.tulis_u8(p, byte(2 + (x.ukuran - 8) / 8 * 16))
+        kembalikan
+    selesai
+    jika x.ukuran <= 524280 maka
+        srl.tulis_u8(p, byte(1))
+        srl.tulis_u16(p, taktanda16(x.ukuran / 8))
+        kembalikan
+    selesai
+    srl.tulis_u8(p, byte(17))
+    srl.tulis_u32(p, taktanda32(x.ukuran))
+selesai
+
+fungsi lapor_prolog(d: *DaftarDiagnostik, nama: teks)
+    var p = bgn.baru()
+    bgn.tambah(&p, "prolog lebih dari 255 byte: ")
+    bgn.tambah(&p, nama)
+    var x = dg.diagnostik_tambah(d, Tingkat.Galat, "F0005", rentang_tanpa(), bgn.hasil(p))
+    bgn.lepas(p)
+selesai
+
+# Entri `awal .. akhir` satu fungsi, urut prolog; kode ditulis terbalik.
+fungsi tulis_info(o: *ModelObjek, t: *TabelLepas, awal: bulat, akhir: bulat, d: *DaftarDiagnostik)
+    var ujung = dft.ambil<Pelepasan>(o.pelepasan, akhir - 1)
+    jika ujung.ofs > 255 maka
+        var s = dft.ambil<Simbol>(o.simbol, ujung.simbol)
+        lapor_prolog(d, s.nama)
+        kembalikan
+    selesai
+    var jumlah = 0
+    untuk i dalam awal .. akhir lakukan
+        jumlah = jumlah + slot(dft.ambil<Pelepasan>(o.pelepasan, i))
+    selesai
+    var baris = BarisLepas(simbol: ujung.simbol, ofs: dft.panjang<byte>(t.xdata.isi))
+    dft.tambah<BarisLepas>(&t.baris, baris)
+    srl.tulis_u8(&t.xdata, byte(1))
+    srl.tulis_u8(&t.xdata, byte(ujung.ofs))
+    srl.tulis_u8(&t.xdata, byte(jumlah))
+    srl.tulis_u8(&t.xdata, byte(0))
+    var i = akhir - 1
+    selama i >= awal lakukan
+        tulis_kode(&t.xdata, dft.ambil<Pelepasan>(o.pelepasan, i))
+        i = i - 1
+    selesai
+    # Jumlah slot digenapkan; `UNWIND_INFO` berikutnya tetap rata 4.
+    jika jumlah % 2 == 1 maka
+        srl.tulis_u16(&t.xdata, taktanda16(0))
+    selesai
+selesai
+
+# Pemanggil melepas hasil. Ukuran `.pdata` = 12 kali jumlah `baris`.
+ekspor fungsi lepas_bangun(o: *ModelObjek, d: *DaftarDiagnostik): TabelLepas
+    var t = TabelLepas(xdata: srl.penulis_baru(), baris: dft.baru<BarisLepas>())
+    var n = dft.panjang<Pelepasan>(o.pelepasan)
+    var awal = 0
+    untuk i dalam 0 .. n lakukan
+        var x = dft.ambil<Pelepasan>(o.pelepasan, i)
+        var habis = i + 1 == n
+        jika tidak habis maka
+            var berikut = dft.ambil<Pelepasan>(o.pelepasan, i + 1)
+            habis = berikut.simbol != x.simbol
+        selesai
+        jika habis maka
+            tulis_info(o, &t, awal, i + 1, d)
+            awal = i + 1
+        selesai
+    selesai
+    kembalikan t
+selesai
+
+# `RUNTIME_FUNCTION` per baris; `alamat` = RVA tiap simbol.
+ekspor fungsi lepas_pdata(
+    o: *ModelObjek,
+    t: *TabelLepas,
+    alamat: dft.Daftar<bulat>,
+    rva_xdata: bulat,
+): Penulis
+    var p = srl.penulis_baru()
+    untuk i dalam 0 .. dft.panjang<BarisLepas>(t.baris) lakukan
+        var b = dft.ambil<BarisLepas>(t.baris, i)
+        var s = dft.ambil<Simbol>(o.simbol, b.simbol)
+        var mulai_ = dft.ambil<bulat>(alamat, b.simbol)
+        srl.tulis_u32(&p, taktanda32(mulai_))
+        srl.tulis_u32(&p, taktanda32(mulai_ + s.ukuran))
+        srl.tulis_u32(&p, taktanda32(rva_xdata + b.ofs))
+    selesai
+    kembalikan p
+selesai
