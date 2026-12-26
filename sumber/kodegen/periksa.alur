@@ -10,7 +10,7 @@ tetap BELUM = -1
 
 rekaman Mesin
     isi: dft.Daftar<bulat> # tempat -> isi
-    al_: Alokasi # register maya -> tempat per posisi
+    al_: *Alokasi # register maya -> tempat per posisi
     pos: bulat # posisi instruksi yang dijalankan
     lebar: bulat # register fisik + slot
     kelas: dft.Daftar<boolan> # register maya -> kelas `xmm`
@@ -18,7 +18,7 @@ rekaman Mesin
 selesai
 
 fungsi tempat(m: *Mesin, v: bulat): bulat
-    var r = al.lokasi(&m.al_, v, m.pos)
+    var r = al.lokasi(m.al_, v, m.pos)
     jika r < 0 atau r >= m.lebar maka
         m.sah = salah
         kembalikan 0
@@ -104,7 +104,7 @@ selesai
 
 # Salinan tersirat pecahan sebelum instruksi di posisi `pos`.
 fungsi periksa_pindahan(m: *Mesin, pos: bulat)
-    var i = al.batas_pindahan(&m.al_, pos)
+    var i = al.batas_pindahan(m.al_, pos)
     selama i < dft.panjang<Pindahan>(m.al_.pindahan) lakukan
         var p = dft.ambil<Pindahan>(m.al_.pindahan, i)
         jika p.pos != pos maka
@@ -138,7 +138,7 @@ selesai
 fungsi gabung_tepi(m: *Mesin, a: *Arus, b: bulat, ke: bulat, s: bulat)
     var baru = dft.baru<bulat>()
     var lama = dft.baru<bulat>()
-    var awal = al.batas_tepi(&m.al_, b, ke)
+    var awal = al.batas_tepi(m.al_, b, ke)
     var i = awal
     selama i < dft.panjang<Tepi>(m.al_.tepi) lakukan
         var p = dft.ambil<Tepi>(m.al_.tepi, i)
@@ -205,14 +205,7 @@ selesai
 ekspor fungsi periksa_alokasi(f: *MirFungsi, a: *Alokasi): boolan
     var m = Mesin(
         isi: dft.baru<bulat>(),
-        al_: Alokasi(
-            reg: a.reg,
-            pecahan: a.pecahan,
-            pindahan: a.pindahan,
-            tepi: a.tepi,
-            dipertahankan: a.dipertahankan,
-            jumlah_slot: a.jumlah_slot,
-        ),
+        al_: a,
         pos: 0,
         lebar: MAYA_AWAL + a.jumlah_slot,
         kelas: f.kelas_xmm,

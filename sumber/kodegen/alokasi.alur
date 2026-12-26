@@ -144,10 +144,18 @@ fungsi slot_untuk(k: *Keadaan, a: *Alokasi, s: Selang): bulat
 selesai
 
 fungsi awal_blok(f: *MirFungsi, pos: bulat): boolan
-    untuk b dalam 0 .. dft.panjang<MirBlok>(f.blok) lakukan
-        var bl = dft.ambil<MirBlok>(f.blok, b)
+    var bawah = 0
+    var atas = dft.panjang<MirBlok>(f.blok)
+    selama bawah < atas lakukan
+        var tengah = (bawah + atas) / 2
+        var bl = dft.ambil<MirBlok>(f.blok, tengah)
         jika bl.awal * 2 == pos maka
             kembalikan benar
+        selesai
+        jika bl.awal * 2 < pos maka
+            bawah = tengah + 1
+        lainnya
+            atas = tengah
         selesai
     selesai
     kembalikan salah
