@@ -1,0 +1,172 @@
+# `.idata`: deskriptor, ILT, IAT, nama; urut (`pustaka`, `nama`) (Desain Format).
+impor daftar sebagai dft
+impor inti_alur.serial sebagai srl ambil Penulis
+impor kodegen_alur.objek sebagai ob ambil ModelObjek
+impor tata ambil Tata
+impor teks sebagai tk
+
+# Ofset relatif awal seksi; `slot` = ofset entri IAT per indeks `daftar_impor`.
+ekspor rekaman TabelImpor
+    isi: Penulis
+    ukuran_direktori: bulat
+    ofs_iat: bulat
+    ukuran_iat: bulat
+    slot: dft.Daftar<bulat>
+selesai
+
+ekspor fungsi impor_lepas(t: TabelImpor)
+    srl.penulis_lepas(t.isi)
+    dft.lepas<bulat>(t.slot)
+selesai
+
+fungsi nama_impor(o: *ModelObjek, i: bulat): teks
+    var m = dft.ambil<ob.Impor>(o.daftar_impor, i)
+    var s = dft.ambil<ob.Simbol>(o.simbol, m.simbol)
+    kembalikan s.nama
+selesai
+
+fungsi pustaka_impor(o: *ModelObjek, i: bulat): teks
+    var m = dft.ambil<ob.Impor>(o.daftar_impor, i)
+    kembalikan m.pustaka
+selesai
+
+fungsi sebelum(o: *ModelObjek, a: bulat, b: bulat): boolan
+    var p = tk.banding(pustaka_impor(o, a), pustaka_impor(o, b))
+    jika p != 0 maka
+        kembalikan p < 0
+    selesai
+    kembalikan tk.banding(nama_impor(o, a), nama_impor(o, b)) < 0
+selesai
+
+# Indeks `daftar_impor` urut (`pustaka`, `nama`); sisip biner tidak perlu untuk daftar sekecil ini.
+fungsi urutan(o: *ModelObjek): dft.Daftar<bulat>
+    var u = dft.baru<bulat>()
+    untuk i dalam 0 .. dft.panjang<ob.Impor>(o.daftar_impor) lakukan
+        dft.tambah<bulat>(&u, i)
+        var j = i
+        selama j > 0 lakukan
+            var kiri = dft.ambil<bulat>(u, j - 1)
+            jika tidak sebelum(o, i, kiri) maka
+                hentikan
+            selesai
+            dft.pasang<bulat>(u, j, kiri)
+            j = j - 1
+        selesai
+        dft.pasang<bulat>(u, j, i)
+    selesai
+    kembalikan u
+selesai
+
+# Awal tiap pustaka di `u`, ditutup jumlah entri.
+fungsi kelompok(o: *ModelObjek, u: dft.Daftar<bulat>): dft.Daftar<bulat>
+    var k = dft.baru<bulat>()
+    var n = dft.panjang<bulat>(u)
+    untuk j dalam 0 .. n lakukan
+        var baru = j == 0
+        jika tidak baru maka
+            var kini = pustaka_impor(o, dft.ambil<bulat>(u, j))
+            baru = kini != pustaka_impor(o, dft.ambil<bulat>(u, j - 1))
+        selesai
+        jika baru maka
+            dft.tambah<bulat>(&k, j)
+        selesai
+    selesai
+    dft.tambah<bulat>(&k, n)
+    kembalikan k
+selesai
+
+fungsi tulis_teks(p: *Penulis, s: teks)
+    untuk i dalam 0 .. panjang(s) lakukan
+        srl.tulis_u8(p, s[i])
+    selesai
+    srl.tulis_u8(p, byte(0))
+selesai
+
+fungsi genap(n: bulat): bulat
+    kembalikan (n + 1) / 2 * 2
+selesai
+
+# ILT dan IAT berisi sama di berkas: RVA petunjuk/nama, ditutup nol per pustaka.
+fungsi tulis_tabel(p: *Penulis, k: dft.Daftar<bulat>, nama_rva: dft.Daftar<bulat>)
+    untuk g dalam 0 .. dft.panjang<bulat>(k) - 1 lakukan
+        untuk j dalam dft.ambil<bulat>(k, g) .. dft.ambil<bulat>(k, g + 1) lakukan
+            srl.tulis_u64(p, taktanda64(dft.ambil<bulat>(nama_rva, j)))
+        selesai
+        srl.tulis_u64(p, taktanda64(0))
+    selesai
+selesai
+
+# Ukuran tidak bergantung `rva`. Pemanggil melepas hasil.
+ekspor fungsi impor_bangun(o: *ModelObjek, rva: bulat): TabelImpor
+    var t = TabelImpor(
+        isi: srl.penulis_baru(),
+        ukuran_direktori: 0,
+        ofs_iat: 0,
+        ukuran_iat: 0,
+        slot: dft.baru<bulat>(),
+    )
+    var n = dft.panjang<ob.Impor>(o.daftar_impor)
+    jika n == 0 maka
+        kembalikan t
+    selesai
+    var u = urutan(o)
+    var k = kelompok(o, u)
+    var pustaka = dft.panjang<bulat>(k) - 1
+    var direktori = (pustaka + 1) * 20
+    var ofs_ilt = (direktori + 7) / 8 * 8
+    var besar_tabel = (n + pustaka) * 8
+    var ofs_iat = ofs_ilt + besar_tabel
+    var ofs = ofs_iat + besar_tabel
+
+    var nama_rva = dft.baru<bulat>()
+    untuk j dalam 0 .. n lakukan
+        dft.tambah<bulat>(&nama_rva, rva + ofs)
+        ofs = ofs + genap(2 + panjang(nama_impor(o, dft.ambil<bulat>(u, j))) + 1)
+    selesai
+
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<bulat>(&t.slot, 0)
+    selesai
+    untuk g dalam 0 .. pustaka lakukan
+        var awal = dft.ambil<bulat>(k, g)
+        var geser_ = (awal + g) * 8
+        srl.tulis_u32(&t.isi, taktanda32(rva + ofs_ilt + geser_))
+        srl.tulis_u32(&t.isi, taktanda32(0))
+        srl.tulis_u32(&t.isi, taktanda32(0))
+        srl.tulis_u32(&t.isi, taktanda32(rva + ofs))
+        srl.tulis_u32(&t.isi, taktanda32(rva + ofs_iat + geser_))
+        ofs = ofs + panjang(pustaka_impor(o, dft.ambil<bulat>(u, awal))) + 1
+        untuk j dalam awal .. dft.ambil<bulat>(k, g + 1) lakukan
+            dft.pasang<bulat>(t.slot, dft.ambil<bulat>(u, j), ofs_iat + (j + g) * 8)
+        selesai
+    selesai
+    srl.isi_nol(&t.isi, ofs_ilt)
+    tulis_tabel(&t.isi, k, nama_rva)
+    tulis_tabel(&t.isi, k, nama_rva)
+    untuk j dalam 0 .. n lakukan
+        var awal = dft.panjang<byte>(t.isi.isi)
+        var nama = nama_impor(o, dft.ambil<bulat>(u, j))
+        srl.tulis_u16(&t.isi, taktanda16(0)) # petunjuk
+        tulis_teks(&t.isi, nama)
+        srl.isi_nol(&t.isi, awal + genap(2 + panjang(nama) + 1))
+    selesai
+    untuk g dalam 0 .. pustaka lakukan
+        tulis_teks(&t.isi, pustaka_impor(o, dft.ambil<bulat>(u, dft.ambil<bulat>(k, g))))
+    selesai
+
+    t.ukuran_direktori = direktori
+    t.ofs_iat = ofs_iat
+    t.ukuran_iat = besar_tabel
+    dft.lepas<bulat>(nama_rva)
+    dft.lepas<bulat>(k)
+    dft.lepas<bulat>(u)
+    kembalikan t
+selesai
+
+# Alamat simbol impor = RVA entri IAT-nya.
+ekspor fungsi impor_pasang(o: *ModelObjek, t: *TabelImpor, tata_: *Tata, rva: bulat)
+    untuk i dalam 0 .. dft.panjang<ob.Impor>(o.daftar_impor) lakukan
+        var m = dft.ambil<ob.Impor>(o.daftar_impor, i)
+        dft.pasang<bulat>(tata_.alamat, m.simbol, rva + dft.ambil<bulat>(t.slot, i))
+    selesai
+selesai

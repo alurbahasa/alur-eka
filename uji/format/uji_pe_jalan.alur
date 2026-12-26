@@ -1,16 +1,16 @@
-# Uji Windows: biner PE dari `format/format` dijalankan; kode keluar 0, 1, 255.
+# Uji Windows: biner PE dari `format/format` dijalankan; kode keluar 0, 1, 255 dan lewat `kernel32`.
 impor berkas sebagai bk
 impor daftar sebagai dft
 impor inti_alur.diagnostik sebagai dg
 impor inti_alur.serial sebagai srl
-impor kodegen_alur.objek sebagai ob ambil JenisSimbol, Seksi, Simbol
+impor kodegen_alur.objek sebagai ob ambil JenisRelok, JenisSimbol, Relok, Seksi, Simbol
 impor proses sebagai pr
 impor target_alur.target ambil target_host
 impor teks ambil lihat
 impor teks.pembangun sebagai bgn
 impor format_alur.format sebagai fm
 
-# `mov eax, kode; ret` sebagai biner; -1 = gagal ditulis atau dijalankan.
+# `mov eax, kode; ret` sebagai biner.
 fungsi jalan(kode: bulat): bulat
     var o = ob.objek_baru()
     var isi = [184, kode, 0, 0, 0, 195]
@@ -27,6 +27,50 @@ fungsi jalan(kode: bulat): bulat
             ukuran: 6,
         ),
     )
+    kembalikan jalankan_objek(o)
+selesai
+
+# `ExitProcess(GetCurrentProcessId() * 0 + 7)` lewat IAT; memakai dua impor.
+fungsi jalan_impor(): bulat
+    var o = ob.objek_baru()
+    # sub rsp,40; call [rip]; mov ecx,7; call [rip]; int3
+    var isi = [72, 131, 236, 40, 255, 21, 0, 0, 0, 0, 185, 7, 0, 0, 0, 255, 21, 0, 0, 0, 0, 204]
+    untuk i dalam 0 .. 22 lakukan
+        srl.tulis_u8(&o.kode, byte(isi[i]))
+    selesai
+    var x = ob.tambah_simbol(
+        &o,
+        Simbol(
+            nama: "mulai",
+            jenis_simbol: JenisSimbol.Fungsi,
+            seksi: Seksi.Kode,
+            ofs: 0,
+            ukuran: 22,
+        ),
+    )
+    ob.definisi_luar(&o, 1, "ExitProcess", "kernel32.dll")
+    ob.definisi_luar(&o, 2, "GetCurrentProcessId", "kernel32.dll")
+    rujuk(&o, 6, 2)
+    rujuk(&o, 17, 1)
+    kembalikan jalankan_objek(o)
+selesai
+
+fungsi rujuk(o: *ob.ModelObjek, ofs: bulat, nomor: bulat)
+    var sah = ob.tambah_relok(
+        o,
+        Relok(
+            seksi: Seksi.Kode,
+            ofs: ofs,
+            jenis_relok: JenisRelok.Rel32,
+            simbol: ob.simbol_fungsi(o, nomor),
+            tambah: -4,
+        ),
+    )
+    pastikan(sah, "relokasi")
+selesai
+
+# Menulis `o` sebagai biner, menjalankannya, lalu menghapus; -1 = gagal.
+fungsi jalankan_objek(o: ob.ModelObjek): bulat
     var d = dg.daftar_diagnostik_awal()
     var p = fm.format_tulis(&o, target_host(), "mulai", &d)
     var folder = pr.folder_biner()
@@ -71,4 +115,8 @@ uji "pe: biner keluar 0, 1, 255"
     pastikan(jalan(0) == 0, "0")
     pastikan(jalan(1) == 1, "1")
     pastikan(jalan(255) == 255, "255")
+selesai
+
+uji "pe: panggilan kernel32"
+    pastikan(jalan_impor() == 7, "ExitProcess")
 selesai

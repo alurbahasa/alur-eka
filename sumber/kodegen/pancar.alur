@@ -448,8 +448,13 @@ fungsi pancar_instr(k: *Penulis, a: *Alokasi, x: MirInstr, t_: *Tata, pos: bulat
         epilog(k, a, t_.bingkai)
         kembalikan
     selesai
-    jika op == bulat(MirOp.Panggil) maka
-        var ofs = x86.panggil(k)
+    jika mr.mir_panggilan(x.op) maka
+        var ofs = 0
+        jika op == bulat(MirOp.PanggilImpor) maka
+            ofs = x86.panggil_memori(k)
+        lainnya
+            ofs = x86.panggil(k)
+        selesai
         dft.tambah<Tambalan>(&t_.rujuk, Tambalan(ofs: ofs, blok: x.imm))
         kembalikan
     selesai
@@ -768,7 +773,7 @@ fungsi memanggil(f: *MirFungsi): boolan
     untuk i dalam 0 .. dft.panjang<MirInstr>(f.instr) lakukan
         var x = dft.ambil<MirInstr>(f.instr, i)
         var panik = bulat(x.op) == bulat(MirOp.Panik)
-        jika panik atau bulat(x.op) == bulat(MirOp.Panggil) maka
+        jika panik atau mr.mir_panggilan(x.op) maka
             kembalikan benar
         selesai
     selesai

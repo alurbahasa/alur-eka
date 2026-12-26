@@ -527,7 +527,11 @@ fungsi pilih_panggil(k: *Keadaan, p: *ir.Program, x: ir.Instr, i: bulat)
     jika tumpuk > k.f.arg_tumpuk maka
         k.f.arg_tumpuk = tumpuk
     selesai
-    keluar(k, MirOp.Panggil, pakai, salah, TANPA, TANPA, x.imm)
+    var op = MirOp.Panggil
+    jika luar_ maka
+        op = MirOp.PanggilImpor
+    selesai
+    keluar(k, op, pakai, salah, TANPA, TANPA, x.imm)
     jika bulat(x.tipe) != bulat(TipeIr.Nihil) maka
         k.lebar64 = lebar_byte(x.tipe) == 8
         var hasil = RAX

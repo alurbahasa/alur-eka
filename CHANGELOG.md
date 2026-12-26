@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: berkas PE32+ memanggil fungsi `kernel32` lewat tabel impor.
 - Kompilator: penulis berkas PE32+ tanpa impor; hasilnya dapat dijalankan di Windows.
 - Kompilator: tata seksi PE dan penerapan relokasi `REL32`/`DIR64` (awal penulis format).
 - Kompilator: fungsi aritmetika bulat satu blok menjadi kode x86-64.

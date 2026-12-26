@@ -141,6 +141,12 @@ ekspor fungsi definisi_luar(o: *ModelObjek, nomor: bulat, nama: teks, pustaka: t
     selesai
     var s = simbol_luar(o, nama)
     dft.pasang<bulat>(o.simbol_dari, nomor, s)
+    untuk i dalam 0 .. dft.panjang<Impor>(o.daftar_impor) lakukan
+        var m = dft.ambil<Impor>(o.daftar_impor, i)
+        jika m.simbol == s dan m.pustaka == pustaka maka
+            kembalikan
+        selesai
+    selesai
     dft.tambah<Impor>(&o.daftar_impor, Impor(simbol: s, pustaka: pustaka))
 selesai
 

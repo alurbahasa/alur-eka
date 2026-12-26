@@ -25,12 +25,10 @@ ekspor fungsi kodegen_fungsi(o: *ModelObjek, p: *ir.Program, fungsi_: Id, abi: A
     selesai
     untuk i dalam 0 .. dft.panjang<MirInstr>(m.instr) lakukan
         var x = dft.ambil<MirInstr>(m.instr, i)
-        jika bulat(x.op) == bulat(MirOp.Panggil) maka
+        jika bulat(x.op) == bulat(MirOp.PanggilImpor) maka
             var g = dft.ambil<ir.Fungsi>(p.daftar_fungsi, x.imm)
-            jika g.pustaka > 0 maka
-                var d = dft.ambil<DataIr>(p.pustaka, g.pustaka - 1)
-                ob.definisi_luar(o, x.imm, g.nama, tk.lihat(d.isi))
-            selesai
+            var d = dft.ambil<DataIr>(p.pustaka, g.pustaka - 1)
+            ob.definisi_luar(o, x.imm, g.nama, tk.lihat(d.isi))
         selesai
     selesai
     var a = al.alokasi_fungsi(&m)

@@ -39,6 +39,7 @@ ekspor jenis MirOp
     KeAngka
     KeBulat
     CabangBendera
+    PanggilImpor # lewat slot alamat impor
 selesai
 
 # Satu baris per op: sumber pencetak dan liveness. Masker bit = register fisik tersirat.
@@ -128,7 +129,7 @@ ekspor fungsi mir_info(op: MirOp): InfoMir
     jika k == bulat(MirOp.Bagi) atau k == bulat(MirOp.KaliPenuh) maka
         kembalikan info(salah, salah, benar, 1, 5)
     selesai
-    jika k == bulat(MirOp.Panggil) maka
+    jika mir_panggilan(op) maka
         kembalikan info(salah, salah, salah, 0, 4294905799)
     selesai
     jika k == bulat(MirOp.Muat) maka
@@ -169,7 +170,12 @@ ekspor tetap REG_ARG = 6
 ekspor tetap REG_ARG_XMM = 8
 # `Panggil`: `varian` = jumlah `mir_bit_reg` tiap register argumen (bergantung ABI).
 
-# Konvensi internal: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`.
+# Panggilan langsung atau lewat slot impor; efek register sama.
+ekspor fungsi mir_panggilan(op: MirOp): boolan
+    kembalikan bulat(op) == bulat(MirOp.Panggil) atau bulat(op) == bulat(MirOp.PanggilImpor)
+selesai
+
+# Konvensi internal: `rdi`, `rsi`, `rdx`, `rcx`, `r8`, `r9`
 ekspor fungsi mir_reg_arg(i: bulat): bulat
     jika i == 0 maka
         kembalikan 7
@@ -197,7 +203,7 @@ selesai
 # Efek satu instruksi; `Panggil` memakai register argumen di `varian`.
 ekspor fungsi mir_efek(x: MirInstr): InfoMir
     var e = mir_info(x.op)
-    jika bulat(x.op) != bulat(MirOp.Panggil) maka
+    jika tidak mir_panggilan(x.op) maka
         kembalikan e
     selesai
     e.pakai_tetap = e.pakai_tetap + x.varian
@@ -403,6 +409,9 @@ fungsi nama_op(x: MirInstr): teks
         selesai
         kembalikan "bukan"
     selesai
+    jika k == bulat(MirOp.PanggilImpor) maka
+        kembalikan "panggil_impor"
+    selesai
     jika k == bulat(MirOp.Panggil) maka
         kembalikan "panggil"
     selesai
@@ -509,7 +518,7 @@ fungsi tulis_instr(k: *bgn.Pembangun, x: MirInstr)
     selesai
     var pakai_varian = bulat(x.op) == bulat(MirOp.Banding)
     var setel = bulat(x.op) == bulat(MirOp.Setel)
-    var panggil_ = bulat(x.op) == bulat(MirOp.Panggil)
+    var panggil_ = mir_panggilan(x.op)
     var luas_ = bulat(x.op) == bulat(MirOp.Perluas)
     var muat_ = bulat(x.op) == bulat(MirOp.Muat)
     var simpan_ = bulat(x.op) == bulat(MirOp.Simpan)

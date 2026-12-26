@@ -1,6 +1,7 @@
 # Uji panggilan: pemilihan, alokasi, argumen tumpukan, dan simbol.
 impor inti_alur.target ambil Abi
 impor daftar sebagai dft
+impor inti_alur.serial sebagai srl
 impor teks sebagai tk
 impor teks.pembangun sebagai bgn
 impor inti_alur.tabel ambil Id, id_kosong
@@ -186,6 +187,9 @@ uji "panggil: luar System V menjadi simbol bernama beserta pustaka"
     pastikan(dft.panjang<Impor>(o.daftar_impor) == 1, "satu impor")
     var im = dft.ambil<Impor>(o.daftar_impor, 0)
     pastikan(im.pustaka == "libc.so.6", "pustaka")
+    # `call qword [rip + disp32]` = FF 15.
+    var kode = srl.penulis_hasil(o.kode)
+    pastikan(bulat(kode[r.ofs - 2]) == 255 dan bulat(kode[r.ofs - 1]) == 21, "lewat slot impor")
     ob.objek_lepas(o)
     bg.bangun_lepas(b)
 selesai
@@ -211,7 +215,7 @@ uji "panggil: luar Win64 menurut posisi dengan ruang bayangan"
     var cocok = salah
     untuk i dalam 0 .. dft.panjang<mr.MirInstr>(m.instr) lakukan
         var x = dft.ambil<mr.MirInstr>(m.instr, i)
-        jika bulat(x.op) == bulat(MirOp.Panggil) maka
+        jika bulat(x.op) == bulat(MirOp.PanggilImpor) maka
             cocok = x.varian == mau
         selesai
     selesai

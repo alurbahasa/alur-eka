@@ -75,3 +75,22 @@ uji "pe: F0002 dan F0004"
     dg.daftar_diagnostik_lepas(d)
     ob.objek_lepas(o)
 selesai
+
+uji "pe: tabel impor urut (pustaka, nama)"
+    var o = program()
+    ob.definisi_luar(&o, 1, "GetCurrentProcessId", "kernel32.dll")
+    ob.definisi_luar(&o, 2, "F", "a.dll")
+    ob.definisi_luar(&o, 3, "ExitProcess", "kernel32.dll")
+    var d = dg.daftar_diagnostik_awal()
+    var p = fm.format_tulis(&o, sasaran("windows-x86_64"), "mulai", &d)
+    var b = srl.penulis_hasil(p)
+    pastikan(d.jumlah_galat == 0 dan panjang(b) == 1536, "ukuran")
+    pastikan(u32_di(b, 208) == 8192 dan u32_di(b, 212) == 60, "direktori impor")
+    pastikan(u32_di(b, 296) == 8296 dan u32_di(b, 300) == 40, "direktori IAT")
+    pastikan(u32_di(b, 1024 + 12) == 8376, "nama a.dll")
+    pastikan(u32_di(b, 1024 + 64) == 8336, "ILT a.dll")
+    pastikan(u32_di(b, 1024 + 80) == 8340, "ILT kernel32 mulai ExitProcess")
+    srl.penulis_lepas(p)
+    dg.daftar_diagnostik_lepas(d)
+    ob.objek_lepas(o)
+selesai
