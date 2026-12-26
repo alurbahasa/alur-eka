@@ -1,0 +1,152 @@
+# Pengisian katalog dari folder (Desain Driver tahap 12.3): dependensi, galat paket, dan tautan.
+impor berkas ambil ModeBuka, buat_folder, buka, hapus, tutup
+impor daftar sebagai dft
+impor proses ambil folder_biner, jalankan
+impor depan_alur.katalog sebagai kt
+impor depan_alur.modul ambil graf_modul_bangun, graf_modul_lepas
+impor driver_alur.pencari ambil pencari_susun
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.sumber sebagai sb
+impor inti_alur.target ambil Os
+impor target_alur.target ambil target_host
+impor teks ambil TeksMilik, banding, lepas, lihat
+impor teks.pembangun sebagai bgn
+
+# Susun katalog lalu bangun graf; hasil = semua kode galat berurutan.
+fungsi kode_galat(utama: teks): TeksMilik
+    var s = sb.daftar_sumber_awal()
+    var d = dg.daftar_diagnostik_awal()
+    var k = pencari_susun(&s, &d, utama, "pustaka", "", target_host())
+    jika dg.daftar_diagnostik_jumlah(d) == 0 maka
+        var h = sb.daftar_sumber_muat(&s, utama)
+        var g = graf_modul_bangun(&s, h.berkas, "utama", k, &d)
+        graf_modul_lepas(g)
+    selesai
+    var p = bgn.baru()
+    untuk i dalam 0 .. dg.daftar_diagnostik_jumlah(d) lakukan
+        var x = dft.ambil(d.isi, i)
+        bgn.tambah(&p, lihat(x.kode))
+    selesai
+    var hasil = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kt.katalog_lepas(k)
+    dg.daftar_diagnostik_lepas(d)
+    sb.daftar_sumber_lepas(s)
+    kembalikan hasil
+selesai
+
+fungsi cocok(utama: teks, harapan: teks): boolan
+    var h = kode_galat(utama)
+    var sama = banding(lihat(h), harapan) == 0
+    lepas(h)
+    kembalikan sama
+selesai
+
+fungsi gabung(a: teks, b: teks): TeksMilik
+    var p = bgn.baru()
+    bgn.tambah(&p, a)
+    bgn.tambah(&p, b)
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+# Pemisah `\` untuk `mklink`.
+fungsi miring_balik(a: teks): TeksMilik
+    var p = bgn.baru()
+    untuk i dalam 0 .. panjang(a) lakukan
+        jika a[i] == byte(47) maka
+            bgn.tambah_byte(&p, byte(92))
+        lainnya
+            bgn.tambah_byte(&p, a[i])
+        selesai
+    selesai
+    var t = bgn.ke_teks(p)
+    bgn.lepas(p)
+    kembalikan t
+selesai
+
+fungsi buat_tautan(tautan: teks, sasaran: teks): boolan
+    var hasil = salah
+    var t = target_host()
+    jika bulat(t.os) == bulat(Os.Windows) maka
+        var a = miring_balik(tautan)
+        var b = miring_balik(sasaran)
+        var isi = ["/c", "mklink", "/J", lihat(a), lihat(b)]
+        jika jalankan("C:\\Windows\\System32\\cmd.exe", isi[0:]) galat e maka
+            hasil = salah
+        lainnya n
+            hasil = n == 0
+        selesai
+        lepas(a)
+        lepas(b)
+    lainnya
+        var isi = ["-s", sasaran, tautan]
+        jika jalankan("/bin/ln", isi[0:]) galat e maka
+            hasil = salah
+        lainnya n
+            hasil = n == 0
+        selesai
+    selesai
+    kembalikan hasil
+selesai
+
+# Folder sementara boleh sudah atau belum ada, jadi hasil diabaikan.
+fungsi buang(j: teks)
+    jika hapus(j) galat e maka
+        kembalikan
+    lainnya ok
+        kembalikan
+    selesai
+selesai
+
+fungsi buat(j: teks)
+    jika buat_folder(j) galat e maka
+        kembalikan
+    lainnya ok
+        kembalikan
+    selesai
+selesai
+
+uji "pencari: modul, dependensi, pustaka standar"
+    pastikan(cocok("uji/driver/data/pencari/proyek/utama.alur", ""), "tanpa galat")
+selesai
+
+uji "pencari: galat paket"
+    pastikan(cocok("uji/driver/data/pencari/hilang/utama.alur", "M0017"), "hilang")
+    pastikan(cocok("uji/driver/data/pencari/siklus1/utama.alur", "M0018"), "siklus")
+    pastikan(cocok("uji/driver/data/pencari/bentrok/utama.alur", "M0016"), "bentrok")
+    pastikan(cocok("uji/driver/data/pencari/tiada/utama.alur", "D0002"), "folder")
+selesai
+
+uji "pencari: tautan ditolak"
+    var dasar = folder_biner()
+    var akar = gabung(lihat(dasar), "/pencari_akar")
+    var sasaran = gabung(lihat(dasar), "/pencari_sasaran")
+    var tautan = gabung(lihat(akar), "/t")
+    var utama = gabung(lihat(akar), "/utama.alur")
+    buang(lihat(tautan))
+    buat(lihat(akar))
+    buat(lihat(sasaran))
+    jika buka(lihat(utama), ModeBuka.Tulis) galat e maka
+        pastikan(salah, "tulis utama")
+    lainnya b
+        jika tutup(b) galat e2 maka
+            pastikan(salah, "tutup utama")
+        lainnya ok
+            pastikan(ok, "tutup utama")
+        selesai
+    selesai
+    pastikan(buat_tautan(lihat(tautan), lihat(sasaran)), "buat tautan")
+    var hasil = cocok(lihat(utama), "M0022")
+    buang(lihat(tautan))
+    buang(lihat(utama))
+    buang(lihat(akar))
+    buang(lihat(sasaran))
+    lepas(utama)
+    lepas(tautan)
+    lepas(sasaran)
+    lepas(akar)
+    lepas(dasar)
+    pastikan(hasil, "M0022")
+selesai

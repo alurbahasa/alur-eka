@@ -116,10 +116,22 @@ ekspor jenis Pesan
     PinjamAkses
     PinjamGanda
     PinjamKeluar
+    VarianBentrok
+    DependensiTiada
+    SiklusPaket
+    PohonTerlarang
 selesai
 
 ekspor fungsi pesan_kode(p: Pesan): teks
     cocokkan p
+        kasus Pesan.VarianBentrok maka
+            kembalikan "M0016"
+        kasus Pesan.DependensiTiada maka
+            kembalikan "M0017"
+        kasus Pesan.SiklusPaket maka
+            kembalikan "M0018"
+        kasus Pesan.PohonTerlarang maka
+            kembalikan "M0022"
         kasus Pesan.KarakterAsing maka
             kembalikan "L0001"
         kasus Pesan.KendaliAsing maka
@@ -351,6 +363,14 @@ selesai
 
 ekspor fungsi pesan_teks(p: Pesan): teks
     cocokkan p
+        kasus Pesan.VarianBentrok maka
+            kembalikan "alias `[varian]` `{}` sama dengan nama modul paket"
+        kasus Pesan.DependensiTiada maka
+            kembalikan "dependensi `{}` tidak dapat dimuat: folder atau `alur.paket` tidak sah"
+        kasus Pesan.SiklusPaket maka
+            kembalikan "siklus antarpaket melalui `{}`"
+        kasus Pesan.PohonTerlarang maka
+            kembalikan "pohon paket ditolak (tautan atau melewati batas): `{}`"
         kasus Pesan.KarakterAsing maka
             kembalikan "karakter `{}` tidak dikenal"
         kasus Pesan.KendaliAsing maka

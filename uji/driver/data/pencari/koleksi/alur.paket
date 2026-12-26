@@ -1,0 +1,5 @@
+edisi_manifes = 1
+
+[paket]
+nama = "koleksi"
+versi = "0.0.0"

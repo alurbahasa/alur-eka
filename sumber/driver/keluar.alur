@@ -17,6 +17,7 @@ ekspor jenis GalatD
     ArgumenBerlebih
     NilaiTakSah
     TargetTakDikenal
+    FolderTakTerbaca
 selesai
 
 fungsi pesan_d(g: GalatD): teks
@@ -39,6 +40,8 @@ fungsi pesan_d(g: GalatD): teks
             kembalikan "nilai tidak sah"
         kasus GalatD.TargetTakDikenal maka
             kembalikan "target tidak dikenal"
+        kasus GalatD.FolderTakTerbaca maka
+            kembalikan "berkas atau folder tidak terbaca"
     selesai
     kembalikan ""
 selesai
@@ -55,6 +58,9 @@ ekspor fungsi lapor_d(d: *DaftarDiagnostik, g: GalatD, nilai: teks)
     var kode = "D0001"
     jika bulat(g) == bulat(GalatD.TargetTakDikenal) maka
         kode = "D0005"
+    selesai
+    jika bulat(g) == bulat(GalatD.FolderTakTerbaca) maka
+        kode = "D0002"
     selesai
     var t = bgn.ke_teks(b)
     var x = diagnostik_galat(d, kode, lihat(t))

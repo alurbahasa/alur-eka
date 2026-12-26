@@ -1,0 +1,458 @@
+# Mengisi `Katalog` dari berkas dan manifes (Desain Modul bagian 2, Desain Paket D1-D4, V4-V7).
+# Tautan dalam jalur modul ditolak (`M0022`). Penelusuran iteratif dan berbatas (CWE-400, CWE-674).
+impor berkas ambil baca_folder, info
+impor daftar sebagai dft ambil Daftar
+impor jalur ambil adalah_absolut, induk, komponen
+impor teks ambil TeksMilik, akhir_dengan, banding, huruf_kecil, lepas, lihat, salin_teks
+impor teks.pembangun sebagai bgn
+impor urut ambil urut
+impor keluar ambil GalatD, lapor_d
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_tambah
+impor inti_alur.posisi ambil rentang_tanpa
+impor inti_alur.sumber ambil DaftarSumber, StatusSumber, daftar_sumber_muat, daftar_sumber_nilai
+impor inti_alur.target ambil Target
+impor depan_alur.katalog sebagai kt
+impor depan_alur.pesan ambil Pesan, pesan_isi, pesan_kode
+impor paket_alur.manifes ambil Manifes, StatusVarian, manifes_kosong, manifes_lepas, manifes_urai, manifes_varian
+
+tetap BATAS_ENTRI = 20000
+tetap BATAS_DALAM = 64
+tetap BATAS_PAKET = 256
+
+rekaman Paket
+    jalur: TeksMilik
+    m: Manifes
+    rusak: boolan
+selesai
+
+rekaman Sisi
+    dari: bulat
+    ke: bulat
+selesai
+
+# Folder yang masih harus dibaca; `rel` relatif akar paket, `awalan` = nama modulnya.
+rekaman Antre
+    rel: TeksMilik
+    awalan: TeksMilik
+    tingkat: bulat
+selesai
+
+rekaman Calon
+    kunci: TeksMilik # huruf kecil
+    nama: TeksMilik
+    jalur: TeksMilik
+selesai
+
+rekaman Pencari
+    sumber: *DaftarSumber
+    dg: *DaftarDiagnostik
+    k: kt.Katalog
+    paket: Daftar<Paket>
+    sisi: Daftar<Sisi>
+selesai
+
+fungsi lapor_m(p: *Pencari, pesan: Pesan, a: teks)
+    var isi = pesan_isi(pesan, a, "")
+    var x = diagnostik_tambah(p.dg, Tingkat.Galat, pesan_kode(pesan), rentang_tanpa(), lihat(isi))
+    lepas(isi)
+selesai
+
+# `a` + `pisah` + `b`; salah satu kosong = tanpa pemisah. Milik pemanggil.
+fungsi sambung(a: teks, pisah: teks, b: teks): TeksMilik
+    var t = bgn.baru()
+    bgn.tambah(&t, a)
+    jika panjang(a) > 0 dan panjang(b) > 0 maka
+        bgn.tambah(&t, pisah)
+    selesai
+    bgn.tambah(&t, b)
+    var hasil = bgn.ke_teks(t)
+    bgn.lepas(t)
+    kembalikan hasil
+selesai
+
+fungsi garis(c: byte): boolan
+    kembalikan c == byte(47) atau c == byte(92)
+selesai
+
+# Bentuk leksikal baku: pemisah `/`, tanpa `.`, `..` dilipat; kosong = `.`. Milik pemanggil.
+fungsi baku(j: teks): TeksMilik
+    var ruas = komponen(j)
+    var pakai = dft.baru<teks>()
+    var akar = panjang(j) > 0 dan garis(j[0])
+    untuk i dalam 0 .. dft.panjang<teks>(ruas) lakukan
+        var r = dft.ambil<teks>(ruas, i)
+        jika r != "." maka
+            var n = dft.panjang<teks>(pakai)
+            var naik = r == ".."
+            var lipat = salah
+            jika naik dan n > 0 maka
+                lipat = dft.ambil<teks>(pakai, n - 1) != ".."
+            selesai
+            jika lipat maka
+                var ke = n - 1
+                dft.hapus_di<teks>(&pakai, ke)
+            lainnya
+                jika tidak (naik dan akar) maka
+                    dft.tambah<teks>(&pakai, r)
+                selesai
+            selesai
+        selesai
+    selesai
+    var t = bgn.baru()
+    jika akar maka
+        bgn.tambah(&t, "/")
+    selesai
+    untuk i dalam 0 .. dft.panjang<teks>(pakai) lakukan
+        jika i > 0 maka
+            bgn.tambah(&t, "/")
+        selesai
+        bgn.tambah(&t, dft.ambil<teks>(pakai, i))
+    selesai
+    jika dft.panjang<teks>(pakai) == 0 dan tidak akar maka
+        bgn.tambah(&t, ".")
+    selesai
+    var hasil = bgn.ke_teks(t)
+    bgn.lepas(t)
+    dft.lepas<teks>(ruas)
+    dft.lepas<teks>(pakai)
+    kembalikan hasil
+selesai
+
+# Satu ruas nama modul: `[A-Za-z0-9_]+`.
+fungsi ruas_sah(s: teks): boolan
+    untuk i dalam 0 .. panjang(s) lakukan
+        var c = bulat(s[i])
+        var huruf = (c >= 65 dan c <= 90) atau (c >= 97 dan c <= 122)
+        jika tidak (huruf atau (c >= 48 dan c <= 57) atau c == 95) maka
+            kembalikan salah
+        selesai
+    selesai
+    kembalikan panjang(s) > 0
+selesai
+
+fungsi calon_kurang(a: Calon, b: Calon): boolan
+    var c = banding(lihat(a.kunci), lihat(b.kunci))
+    jika c != 0 maka
+        kembalikan c < 0
+    selesai
+    kembalikan banding(lihat(a.nama), lihat(b.nama)) < 0
+selesai
+
+# Satu entri `n` di folder antrean `a`; salah = berhenti.
+fungsi entri(
+    p: *Pencari,
+    akar: teks,
+    a: Antre,
+    n: teks,
+    antre: *Daftar<Antre>,
+    calon: *Daftar<Calon>,
+): boolan
+    var berkas_ = salah
+    var batang = ""
+    jika akhir_dengan(n, ".alur") maka
+        batang = n[0:panjang(n) - 5]
+        berkas_ = ruas_sah(batang)
+    selesai
+    var folder_ = ruas_sah(n)
+    jika tidak (berkas_ atau folder_) maka
+        kembalikan benar
+    selesai
+    var rel = sambung(lihat(a.rel), "/", n)
+    var penuh = sambung(akar, "/", lihat(rel))
+    var terus = benar
+    jika info(lihat(penuh)) galat e maka
+        lapor_d(p.dg, GalatD.FolderTakTerbaca, lihat(penuh))
+        terus = salah
+    lainnya i
+        jika i.adalah_tautan maka
+            lapor_m(p, Pesan.PohonTerlarang, lihat(penuh))
+        lainnya
+            jika i.adalah_folder maka
+                jika folder_ maka
+                    jika a.tingkat >= BATAS_DALAM maka
+                        lapor_m(p, Pesan.PohonTerlarang, lihat(penuh))
+                        terus = salah
+                    lainnya
+                        dft.tambah<Antre>(
+                            antre,
+                            Antre(
+                                rel: salin_teks(lihat(rel)),
+                                awalan: sambung(lihat(a.awalan), ".", n),
+                                tingkat: a.tingkat + 1,
+                            ),
+                        )
+                    selesai
+                selesai
+            lainnya
+                jika berkas_ maka
+                    var nama = sambung(lihat(a.awalan), ".", batang)
+                    var c = Calon(
+                        kunci: huruf_kecil(lihat(nama)),
+                        nama: nama,
+                        jalur: salin_teks(lihat(penuh)),
+                    )
+                    dft.tambah<Calon>(calon, c)
+                selesai
+            selesai
+        selesai
+    selesai
+    lepas(rel)
+    lepas(penuh)
+    kembalikan terus
+selesai
+
+# Modul di bawah `akar` dimasukkan ke folder katalog `f`, urut nama.
+fungsi telusur(p: *Pencari, f: bulat, akar: teks)
+    var antre = dft.baru<Antre>()
+    var calon = dft.baru<Calon>()
+    dft.tambah<Antre>(&antre, Antre(rel: salin_teks(""), awalan: salin_teks(""), tingkat: 0))
+    var i = 0
+    var jumlah = 0
+    var terus = benar
+    selama terus dan i < dft.panjang<Antre>(antre) lakukan
+        var a = dft.ambil<Antre>(antre, i)
+        i = i + 1
+        var penuh = sambung(akar, "/", lihat(a.rel))
+        jika baca_folder(lihat(penuh)) galat e maka
+            lapor_d(p.dg, GalatD.FolderTakTerbaca, lihat(penuh))
+            terus = salah
+        lainnya isi
+            untuk j dalam 0 .. dft.panjang<TeksMilik>(isi) lakukan
+                var n = dft.ambil<TeksMilik>(isi, j)
+                jumlah = jumlah + 1
+                jika terus dan jumlah > BATAS_ENTRI maka
+                    lapor_m(p, Pesan.PohonTerlarang, akar)
+                    terus = salah
+                selesai
+                jika terus maka
+                    terus = entri(p, akar, a, lihat(n), &antre, &calon)
+                selesai
+                lepas(n)
+            selesai
+            dft.lepas<TeksMilik>(isi)
+        selesai
+        lepas(penuh)
+    selesai
+    urut<Calon>(dft.lihat<Calon>(calon), calon_kurang)
+    var banyak = dft.panjang<Calon>(calon)
+    untuk j dalam 0 .. banyak lakukan
+        var c = dft.ambil<Calon>(calon, j)
+        var ambigu = salah
+        jika j > 0 maka
+            var lalu = dft.ambil<Calon>(calon, j - 1)
+            ambigu = banding(lihat(lalu.kunci), lihat(c.kunci)) == 0
+        selesai
+        jika j + 1 < banyak maka
+            var lagi = dft.ambil<Calon>(calon, j + 1)
+            ambigu = ambigu atau banding(lihat(lagi.kunci), lihat(c.kunci)) == 0
+        selesai
+        kt.katalog_modul(&p.k, f, lihat(c.nama), lihat(c.jalur), ambigu)
+    selesai
+    untuk j dalam 0 .. banyak lakukan
+        var c = dft.ambil<Calon>(calon, j)
+        lepas(c.kunci)
+        lepas(c.nama)
+        lepas(c.jalur)
+    selesai
+    untuk j dalam 0 .. dft.panjang<Antre>(antre) lakukan
+        var a = dft.ambil<Antre>(antre, j)
+        lepas(a.rel)
+        lepas(a.awalan)
+    selesai
+    dft.lepas<Calon>(calon)
+    dft.lepas<Antre>(antre)
+selesai
+
+fungsi punya_manifes(folder: teks): boolan
+    var j = sambung(folder, "/", "alur.paket")
+    var hasil = benar
+    jika info(lihat(j)) galat e maka
+        hasil = salah
+    lainnya i
+        hasil = tidak i.adalah_folder
+    selesai
+    lepas(j)
+    kembalikan hasil
+selesai
+
+# `dalam` dan `[varian]` manifes folder `f`.
+fungsi terapkan(p: *Pencari, f: bulat, m: Manifes, t: Target)
+    untuk i dalam 0 .. dft.panjang<teks>(m.di_dalam) lakukan
+        kt.katalog_internal(&p.k, f, dft.ambil<teks>(m.di_dalam, i))
+    selesai
+    untuk i dalam 0 .. dft.panjang(m.varian) lakukan
+        var e = dft.ambil(m.varian, i)
+        # Satu alias dapat berentri lebih dari satu.
+        jika kt.cari_alias(p.k, f, e.alias) < 0 maka
+            jika kt.cari_entri(p.k, f, e.alias) >= 0 maka
+                lapor_m(p, Pesan.VarianBentrok, e.alias)
+            selesai
+            var h = manifes_varian(m, e.alias, t)
+            var tujuan = ""
+            jika bulat(h.status) == bulat(StatusVarian.Ada) maka
+                tujuan = h.modul
+            selesai
+            kt.katalog_varian(&p.k, f, e.alias, tujuan)
+        selesai
+    selesai
+selesai
+
+# Mendaftarkan folder paket `jalur`; hasil = nomor folder.
+fungsi folder_baru(
+    p: *Pencari,
+    jalur_: teks,
+    standar: boolan,
+    pencarian: boolan,
+    t: Target,
+): bulat
+    var f = kt.katalog_folder(&p.k, standar, pencarian)
+    telusur(p, f, jalur_)
+    var m = manifes_kosong()
+    var rusak = salah
+    jika punya_manifes(jalur_) maka
+        var j = sambung(jalur_, "/", "alur.paket")
+        var tautan = salah
+        jika info(lihat(j)) galat e maka
+            rusak = benar
+        lainnya i
+            tautan = i.adalah_tautan
+        selesai
+        jika tautan maka
+            lapor_m(p, Pesan.PohonTerlarang, lihat(j))
+            rusak = benar
+        lainnya
+            var muat = daftar_sumber_muat(p.sumber, lihat(j))
+            jika bulat(muat.status) != bulat(StatusSumber.Berhasil) maka
+                lapor_d(p.dg, GalatD.FolderTakTerbaca, lihat(j))
+                rusak = benar
+            lainnya
+                var isi = daftar_sumber_nilai(p.sumber)
+                rusak = tidak manifes_urai(isi, muat.berkas, p.dg, &m)
+            selesai
+        selesai
+        lepas(j)
+    selesai
+    terapkan(p, f, m, t)
+    dft.tambah<Paket>(&p.paket, Paket(jalur: salin_teks(jalur_), m: m, rusak: rusak))
+    kembalikan f
+selesai
+
+fungsi cari_paket(p: *Pencari, jalur_: teks): bulat
+    untuk i dalam 0 .. dft.panjang<Paket>(p.paket) lakukan
+        var x = dft.ambil<Paket>(p.paket, i)
+        jika banding(lihat(x.jalur), jalur_) == 0 maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+# Dependensi `jalur` paket `f` (D2-D4).
+fungsi dependensi(p: *Pencari, f: bulat, t: Target)
+    var x = dft.ambil<Paket>(p.paket, f)
+    untuk i dalam 0 .. dft.panjang(x.m.dependensi) lakukan
+        var d = dft.ambil(x.m.dependensi, i)
+        var sasaran = -1
+        jika panjang(d.jalur) > 0 dan tidak adalah_absolut(d.jalur) maka
+            var mentah = sambung(lihat(x.jalur), "/", d.jalur)
+            var tujuan = baku(lihat(mentah))
+            sasaran = cari_paket(p, lihat(tujuan))
+            var muat = dft.panjang<Paket>(p.paket) < BATAS_PAKET
+            jika sasaran < 0 dan muat dan punya_manifes(lihat(tujuan)) maka
+                sasaran = folder_baru(p, lihat(tujuan), salah, salah, t)
+            selesai
+            lepas(mentah)
+            lepas(tujuan)
+        selesai
+        jika sasaran < 0 maka
+            lapor_m(p, Pesan.DependensiTiada, d.nama)
+            kt.katalog_dependensi(&p.k, f, d.nama, 0, benar)
+        lainnya
+            var y = dft.ambil<Paket>(p.paket, sasaran)
+            kt.katalog_dependensi(&p.k, f, d.nama, sasaran, y.rusak)
+            dft.tambah<Sisi>(&p.sisi, Sisi(dari: f, ke: sasaran))
+        selesai
+    selesai
+selesai
+
+# Siklus antarpaket (`M0018`): buang paket tanpa dependensi tersisa sampai tidak berubah.
+fungsi periksa_siklus(p: *Pencari)
+    var n = dft.panjang<Paket>(p.paket)
+    var selesai_ = dft.baru<boolan>()
+    untuk i dalam 0 .. n lakukan
+        dft.tambah<boolan>(&selesai_, salah)
+    selesai
+    var berubah = benar
+    selama berubah lakukan
+        berubah = salah
+        untuk i dalam 0 .. n lakukan
+            var bebas = tidak dft.ambil<boolan>(selesai_, i)
+            untuk j dalam 0 .. dft.panjang<Sisi>(p.sisi) lakukan
+                var s = dft.ambil<Sisi>(p.sisi, j)
+                jika s.dari == i dan tidak dft.ambil<boolan>(selesai_, s.ke) maka
+                    bebas = salah
+                selesai
+            selesai
+            jika bebas maka
+                dft.pasang<boolan>(selesai_, i, benar)
+                berubah = benar
+            selesai
+        selesai
+    selesai
+    var dilapor = salah
+    untuk i dalam 0 .. n lakukan
+        jika tidak dilapor dan tidak dft.ambil<boolan>(selesai_, i) maka
+            var x = dft.ambil<Paket>(p.paket, i)
+            lapor_m(p, Pesan.SiklusPaket, lihat(x.jalur))
+            dilapor = benar
+        selesai
+    selesai
+    dft.lepas<boolan>(selesai_)
+selesai
+
+# `utama` = jalur berkas masukan; `standar` dan `pustaka` = folder pencarian, kosong = tidak dipakai.
+# Galat dicatat di `dg`. Hasil milik pemanggil (`katalog_lepas`); `sumber` memuat manifes.
+ekspor fungsi pencari_susun(
+    sumber: *DaftarSumber,
+    dg: *DaftarDiagnostik,
+    utama: teks,
+    standar: teks,
+    pustaka: teks,
+    t: Target,
+): kt.Katalog
+    var p = Pencari(
+        sumber: sumber,
+        dg: dg,
+        k: kt.katalog_awal(),
+        paket: dft.baru<Paket>(),
+        sisi: dft.baru<Sisi>(),
+    )
+    var akar = baku(induk(utama))
+    var x = folder_baru(&p, lihat(akar), salah, benar, t)
+    lepas(akar)
+    jika panjang(standar) > 0 maka
+        var s = baku(standar)
+        x = folder_baru(&p, lihat(s), benar, benar, t)
+        lepas(s)
+    selesai
+    jika panjang(pustaka) > 0 maka
+        var s = baku(pustaka)
+        x = folder_baru(&p, lihat(s), salah, benar, t)
+        lepas(s)
+    selesai
+    # Daftar paket bertambah selama dependensi dibaca.
+    var i = 0
+    selama i < dft.panjang<Paket>(p.paket) lakukan
+        dependensi(&p, i, t)
+        i = i + 1
+    selesai
+    periksa_siklus(&p)
+    untuk j dalam 0 .. dft.panjang<Paket>(p.paket) lakukan
+        var y = dft.ambil<Paket>(p.paket, j)
+        lepas(y.jalur)
+        manifes_lepas(y.m)
+    selesai
+    dft.lepas<Paket>(p.paket)
+    dft.lepas<Sisi>(p.sisi)
+    kembalikan p.k
+selesai

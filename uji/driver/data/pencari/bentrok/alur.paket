@@ -1,0 +1,8 @@
+edisi_manifes = 1
+
+[paket]
+nama = "bentrok"
+versi = "0.0.0"
+
+[varian]
+os = { os-windows = "w", os-linux = "l" }
