@@ -1,0 +1,12 @@
+modul 0
+  simbol REKAMAN Titik
+  simbol FUNGSI ganda
+  simbol FUNGSI utama
+  ikat 2:8 bulat -> BAWAAN_TIPE
+  ikat 5:17 bulat -> BAWAAN_TIPE
+  ikat 5:25 bulat -> BAWAAN_TIPE
+  ikat 6:13 Titik -> REKAMAN
+  ikat 6:22 a -> PARAMETER
+  ikat 7:16 t -> VAR
+  ikat 7:22 t -> VAR
+  ikat 11:13 ganda -> FUNGSI

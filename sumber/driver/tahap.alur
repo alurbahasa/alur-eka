@@ -1,0 +1,273 @@
+# Satu daftar tahap untuk `periksa`, `cetak`, dan `bangun` (Desain Driver bagian 1).
+# Diagnostik galat sesudah suatu tahap menghentikan tahap berikutnya.
+impor daftar sebagai dft ambil Daftar
+impor jalur ambil nama_berkas
+impor teks ambil akhir_dengan
+impor teks.pembangun sebagai bgn ambil Pembangun
+impor argumen ambil Argumen, Perintah
+impor keluar ambil GalatD, lapor_d
+impor pencari ambil pencari_susun
+impor inti_alur.diagnostik sebagai dg
+impor inti_alur.fatal ambil galat_internal
+impor inti_alur.sumber sebagai sb
+impor inti_alur.tabel ambil id_dari_indeks, indeks
+impor depan_alur.katalog sebagai kt
+impor depan_alur.leksikal ambil hasil_leksikal_lepas, leksikal
+impor depan_alur.cetak_token ambil leksikal_cetak
+impor depan_alur.pohon ambil pohon_awal, pohon_lepas
+impor depan_alur.sintaksis ambil sintaksis
+impor depan_alur.cetak_pohon ambil pohon_cetak
+impor depan_alur.modul ambil GrafModul, graf_modul_bangun, graf_modul_lepas
+impor depan_alur.cetak_modul ambil graf_modul_cetak
+impor depan_alur.nama ambil bernama_bangun
+impor depan_alur.cetak_nama ambil bernama_cetak
+impor depan_alur.simbol sebagai sm
+impor depan_alur.inti_pohon ambil inti_awal, inti_lepas
+impor depan_alur.sederhanakan ambil sederhanakan
+impor depan_alur.cetak_inti ambil inti_cetak
+impor depan_alur.tipe ambil Bertipe, bertipe_awal, bertipe_lepas
+impor depan_alur.tipe_deklarasi ambil tipe_deklarasi_modul
+impor depan_alur.tipe_periksa ambil tipe_periksa_modul
+impor depan_alur.cetak_tipe ambil tipe_cetak_modul
+impor depan_alur.milik ambil milik_periksa_modul
+impor depan_alur.milik_keadaan ambil Lepas
+impor depan_alur.cetak_milik ambil milik_cetak
+impor tengah_alur.bangun sebagai bg
+impor tengah_alur.cetak_ir ambil cetak_ir
+impor tengah_alur.periksa ambil Langgar, periksa_ir
+impor turun_alur.turun ambil ModulTurun, turun_program
+
+# Urutan = urutan jalan.
+tetap TAHAP = ["leksikal", "sintaks", "modul", "nama", "inti", "tipe", "milik", "ir"]
+tetap JUMLAH_TAHAP = 8
+tetap T_SINTAKS = 1
+tetap T_MODUL = 2
+tetap T_NAMA = 3
+tetap T_INTI = 4
+tetap T_TIPE = 5
+tetap T_MILIK = 6
+tetap T_IR = 7
+
+# Satu kali jalan: sumber, diagnostik, keluaran tercetak, dan jumlah diagnostik yang sudah dipancarkan.
+ekspor rekaman Sesi
+    sumber: sb.DaftarSumber
+    diag: dg.DaftarDiagnostik
+    keluaran: Pembangun
+    terpancar: bulat
+selesai
+
+ekspor fungsi sesi_awal(): Sesi
+    kembalikan Sesi(
+        sumber: sb.daftar_sumber_awal(),
+        diag: dg.daftar_diagnostik_awal(),
+        keluaran: bgn.baru(),
+        terpancar: 0,
+    )
+selesai
+
+ekspor fungsi sesi_lepas(s: Sesi)
+    bgn.lepas(s.keluaran)
+    dg.daftar_diagnostik_lepas(s.diag)
+    sb.daftar_sumber_lepas(s.sumber)
+selesai
+
+# Semua diagnostik dicetak ke `p`.
+ekspor fungsi sesi_pancarkan(s: *Sesi, p: *Pembangun)
+    dg.daftar_diagnostik_cetak(s.diag, sb.daftar_sumber_nilai(&s.sumber), p)
+    s.terpancar = dg.daftar_diagnostik_jumlah(s.diag)
+selesai
+
+# Benar = ada diagnostik yang dibuat tetapi tidak dipancarkan (galat internal).
+ekspor fungsi sesi_tak_terpancar(s: *Sesi): boolan
+    kembalikan dg.daftar_diagnostik_jumlah(s.diag) > s.terpancar
+selesai
+
+fungsi tahap_cari(nama: teks): bulat
+    untuk i dalam 0 .. JUMLAH_TAHAP lakukan
+        jika TAHAP[i] == nama maka
+            kembalikan i
+        selesai
+    selesai
+    kembalikan -1
+selesai
+
+fungsi bersih(s: *Sesi): boolan
+    kembalikan tidak dg.daftar_diagnostik_ada_galat(s.diag)
+selesai
+
+# Tahap `leksikal` dan `sintaks` atas berkas masukan saja.
+fungsi satu_berkas(s: *Sesi, sumber: sb.HasilSumber, sasaran: bulat)
+    var isi = sb.daftar_sumber_nilai(&s.sumber)
+    var lek = leksikal(isi, sumber.berkas, &s.diag)
+    jika sasaran == T_SINTAKS dan bersih(s) maka
+        var p = pohon_awal()
+        sintaksis(isi, sumber.berkas, lek, &s.diag, &p)
+        jika bersih(s) maka
+            pohon_cetak(p, isi, &s.keluaran)
+        selesai
+        pohon_lepas(p)
+    lainnya
+        jika bersih(s) maka
+            leksikal_cetak(lek, isi, &s.keluaran)
+        selesai
+    selesai
+    hasil_leksikal_lepas(lek)
+selesai
+
+fungsi turunkan(
+    s: *Sesi,
+    t: *Bertipe,
+    b: *sm.Bernama,
+    unit: Daftar<ModulTurun>,
+    ukuran_penunjuk: taktanda32,
+)
+    var isi = sb.daftar_sumber_nilai(&s.sumber)
+    var hasil = turun_program(t, b, isi, unit, &s.diag, ukuran_penunjuk)
+    jika hasil.sah dan bersih(s) maka
+        jika bulat(periksa_ir(&hasil.b.p)) != bulat(Langgar.Sah) maka
+            galat_internal("turun", "IR ditolak pemeriksa")
+        selesai
+        cetak_ir(&s.keluaran, &hasil.b.p)
+    selesai
+    bg.bangun_lepas(hasil.b)
+selesai
+
+# Tahap `inti` sampai `ir`, semua modul urut dependensi.
+fungsi per_modul(
+    s: *Sesi,
+    g: *GrafModul,
+    b: *sm.Bernama,
+    a: Argumen,
+    sasaran: bulat,
+)
+    var isi = sb.daftar_sumber_nilai(&s.sumber)
+    var unit = dft.baru<ModulTurun>()
+    var utama = 0
+    untuk j dalam 0 .. dft.panjang(g.urutan) lakukan
+        var mi = indeks(dft.ambil(g.urutan, j))
+        var md = dft.ambil(g.modul, mi)
+        var inti = inti_awal()
+        sederhanakan(md.pohon, &inti)
+        jika mi == 0 maka
+            utama = j
+        selesai
+        dft.tambah<ModulTurun>(
+            &unit,
+            ModulTurun(mi: mi, inti: inti, titik: dft.baru<Lepas>()),
+        )
+    selesai
+    var n = dft.panjang<ModulTurun>(unit)
+    var pokok = dft.ambil<ModulTurun>(unit, utama)
+    jika sasaran == T_INTI maka
+        inti_cetak(pokok.inti, isi, &s.keluaran)
+    lainnya
+        var t = bertipe_awal(dft.panjang(b.simbol), taktanda64(13))
+        untuk j dalam 0 .. n lakukan
+            var m = dft.ambil<ModulTurun>(unit, j)
+            var md = dft.ambil(g.modul, m.mi)
+            tipe_deklarasi_modul(&t, b, m.inti, m.mi, &s.diag)
+            tipe_periksa_modul(&t, b, isi, m.inti, m.mi, md.standar, &s.diag)
+        selesai
+        jika sasaran == T_TIPE maka
+            jika bersih(s) maka
+                tipe_cetak_modul(&t, b, isi, 0, &s.keluaran)
+            selesai
+        lainnya
+            jika bersih(s) maka
+                untuk j dalam 0 .. n lakukan
+                    var m = dft.ambil<ModulTurun>(unit, j)
+                    dft.lepas<Lepas>(m.titik)
+                    m.titik = milik_periksa_modul(&t, b, m.inti, m.mi, &s.diag)
+                    dft.pasang<ModulTurun>(unit, j, m)
+                selesai
+                pokok = dft.ambil<ModulTurun>(unit, utama)
+                jika bersih(s) maka
+                    jika sasaran == T_IR maka
+                        turunkan(s, &t, b, unit, a.target.ukuran_penunjuk)
+                    lainnya
+                        jika bulat(a.perintah) == bulat(Perintah.Cetak) maka
+                            milik_cetak(pokok.titik, b, pokok.inti, isi, 0, &s.keluaran)
+                        selesai
+                    selesai
+                selesai
+            selesai
+        selesai
+        bertipe_lepas(t)
+    selesai
+    untuk j dalam 0 .. n lakukan
+        var m = dft.ambil<ModulTurun>(unit, j)
+        dft.lepas<Lepas>(m.titik)
+        inti_lepas(m.inti)
+    selesai
+    dft.lepas<ModulTurun>(unit)
+selesai
+
+# Nama berkas tanpa `.alur`.
+fungsi batang(j: teks): teks
+    var n = nama_berkas(j)
+    jika akhir_dengan(n, ".alur") maka
+        kembalikan n[0:panjang(n) - 5]
+    selesai
+    kembalikan n
+selesai
+
+fungsi seluruh_program(
+    s: *Sesi,
+    a: Argumen,
+    standar: teks,
+    berkas: sb.HasilSumber,
+    sasaran: bulat,
+)
+    var k = pencari_susun(&s.sumber, &s.diag, a.masukan, standar, a.pustaka, a.target)
+    jika bersih(s) maka
+        var isi = sb.daftar_sumber_nilai(&s.sumber)
+        var g = graf_modul_bangun(&s.sumber, berkas.berkas, batang(a.masukan), k, &s.diag)
+        isi = sb.daftar_sumber_nilai(&s.sumber)
+        jika bersih(s) maka
+            jika sasaran == T_MODUL maka
+                graf_modul_cetak(g, isi, &s.keluaran)
+            lainnya
+                var b = bernama_bangun(
+                    isi,
+                    &g,
+                    &s.diag,
+                    salah,
+                    taktanda64(7),
+                    taktanda64(11),
+                )
+                jika bersih(s) maka
+                    jika sasaran == T_NAMA maka
+                        bernama_cetak(b, g, isi, &s.keluaran)
+                    lainnya
+                        per_modul(s, &g, &b, a, sasaran)
+                    selesai
+                selesai
+                sm.bernama_lepas(b)
+            selesai
+        selesai
+        graf_modul_lepas(g)
+    selesai
+    kt.katalog_lepas(k)
+selesai
+
+# Menjalankan `periksa` atau `cetak`; `standar` = folder pustaka standar. Hasil ada di `s`.
+ekspor fungsi tahap_jalankan(s: *Sesi, a: Argumen, standar: teks)
+    var sasaran = T_MILIK
+    jika bulat(a.perintah) == bulat(Perintah.Cetak) maka
+        sasaran = tahap_cari(a.tahap)
+        jika sasaran < 0 maka
+            lapor_d(&s.diag, GalatD.NilaiTakSah, a.tahap)
+            kembalikan
+        selesai
+    selesai
+    var berkas = sb.daftar_sumber_muat(&s.sumber, a.masukan)
+    jika bulat(berkas.status) != bulat(sb.StatusSumber.Berhasil) maka
+        lapor_d(&s.diag, GalatD.FolderTakTerbaca, a.masukan)
+        kembalikan
+    selesai
+    jika sasaran <= T_SINTAKS maka
+        satu_berkas(s, berkas, sasaran)
+    lainnya
+        seluruh_program(s, a, standar, berkas, sasaran)
+    selesai
+selesai

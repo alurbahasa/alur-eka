@@ -10,6 +10,7 @@ Isi tiap versi diringkas; heading semua versi tetap ada karena dipakai workflow 
 
 ### Added
 
+- Kompilator: urutan tahap untuk `periksa` dan `cetak` beserta kode keluar.
 - Kompilator: pencarian modul dan dependensi proyek; tautan dalam paket ditolak.
 - Kompilator: pengurai perintah `alur` dan teks bantuan.
 - Kompilator: program berisi banyak modul diturunkan ke IR sekaligus.

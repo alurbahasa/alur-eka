@@ -1,0 +1,12 @@
+rekaman Titik
+    x: bulat
+selesai
+
+fungsi ganda(a: bulat): bulat
+    var t = Titik(x: a)
+    kembalikan t.x + t.x
+selesai
+
+fungsi utama()
+    var n = ganda(2)
+selesai

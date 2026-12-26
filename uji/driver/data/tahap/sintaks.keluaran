@@ -1,0 +1,25 @@
+PROGRAM 1:1+168
+  REKAMAN 1:1+34 nama=Titik
+    MEDAN_DEKL 2:5+8 nama=x
+      TIPE_NAMA 2:8+5 nama=bulat
+  FUNGSI 5:1+86 nama=ganda
+    TIPE_NAMA 5:25+5 nama=bulat
+    BADAN 6:5+44
+      VAR 6:5+19 nama=t
+        PEMBUATAN 6:13+11 nama=Titik
+          ARG_BERNAMA 6:19+4 nama=x
+            NAMA 6:22+1 nama=a
+      KEMBALIKAN 7:5+20
+        BINER 7:16+9 +
+          MEDAN 7:16+3 nama=x
+            NAMA 7:16+1 nama=t
+          MEDAN 7:22+3 nama=x
+            NAMA 7:22+1 nama=t
+    PARAMETER 5:14+8 nama=a
+      TIPE_NAMA 5:17+5 nama=bulat
+  FUNGSI 10:1+43 nama=utama
+    BADAN 11:5+16
+      VAR 11:5+16 nama=n
+        PANGGILAN 11:13+8
+          NAMA 11:13+5 nama=ganda
+          BULAT 11:19+1 2

@@ -1,0 +1,58 @@
+1:1+7 rekaman
+1:9+5 PENGENAL Titik
+1:14+1 NL
+2:5+1 PENGENAL x
+2:6+1 :
+2:8+5 PENGENAL bulat
+2:13+1 NL
+3:1+7 selesai
+3:8+1 NL
+4:1+1 NL
+5:1+6 fungsi
+5:8+5 PENGENAL ganda
+5:13+1 (
+5:14+1 PENGENAL a
+5:15+1 :
+5:17+5 PENGENAL bulat
+5:22+1 )
+5:23+1 :
+5:25+5 PENGENAL bulat
+5:30+1 NL
+6:5+3 var
+6:9+1 PENGENAL t
+6:11+1 =
+6:13+5 PENGENAL Titik
+6:18+1 (
+6:19+1 PENGENAL x
+6:20+1 :
+6:22+1 PENGENAL a
+6:23+1 )
+6:24+1 NL
+7:5+10 kembalikan
+7:16+1 PENGENAL t
+7:17+1 .
+7:18+1 PENGENAL x
+7:20+1 +
+7:22+1 PENGENAL t
+7:23+1 .
+7:24+1 PENGENAL x
+7:25+1 NL
+8:1+7 selesai
+8:8+1 NL
+9:1+1 NL
+10:1+6 fungsi
+10:8+5 PENGENAL utama
+10:13+1 (
+10:14+1 )
+10:15+1 NL
+11:5+3 var
+11:9+1 PENGENAL n
+11:11+1 =
+11:13+5 PENGENAL ganda
+11:18+1 (
+11:19+1 BULAT 2
+11:20+1 )
+11:21+1 NL
+12:1+7 selesai
+12:8+1 NL
+13:1+0 EOF

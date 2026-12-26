@@ -1,5 +1,6 @@
 # Kode keluar dan pesan `D` (Desain Driver bagian 2). Galat internal: `fatal.kode_keluar`.
-impor inti_alur.diagnostik ambil DaftarDiagnostik, diagnostik_galat
+impor daftar sebagai dft
+impor inti_alur.diagnostik ambil DaftarDiagnostik, Tingkat, diagnostik_galat
 impor teks ambil lihat, lepas
 impor teks.pembangun sebagai bgn
 
@@ -66,4 +67,20 @@ ekspor fungsi lapor_d(d: *DaftarDiagnostik, g: GalatD, nilai: teks)
     var x = diagnostik_galat(d, kode, lihat(t))
     lepas(t)
     bgn.lepas(b)
+selesai
+
+# Kode keluar dari diagnostik (Desain Driver bagian 2): `D` selain `D0009`/`D0010` = lingkungan.
+ekspor fungsi kode_keluar_hasil(d: DaftarDiagnostik): bulat
+    var hasil = KELUAR_SUKSES
+    untuk i dalam 0 .. dft.panjang(d.isi) lakukan
+        var x = dft.ambil(d.isi, i)
+        jika bulat(x.tingkat) == bulat(Tingkat.Galat) maka
+            var k = lihat(x.kode)
+            jika k[0] == byte(68) dan k != "D0009" dan k != "D0010" maka
+                kembalikan KELUAR_LINGKUNGAN
+            selesai
+            hasil = KELUAR_SUMBER
+        selesai
+    selesai
+    kembalikan hasil
 selesai

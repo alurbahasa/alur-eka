@@ -9,6 +9,7 @@ stabilitas = "uji"
 inti_alur = { jalur = "../inti" }
 depan_alur = { jalur = "../depan" }
 paket_alur = { jalur = "../paket" }
+turun_alur = { jalur = "../turun" }
 target_alur = { jalur = "../target" }
 pass_alur = { jalur = "../pass" }
 tengah_alur = { jalur = "../tengah" }
